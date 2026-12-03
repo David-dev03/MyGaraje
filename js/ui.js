@@ -8,21 +8,34 @@ function obtenerClaseEstado(estado) {
   return 'badge-urgente';
 }
 
-export function renderListadoMotos(listaMotos, contenedor) {
+export function formatearNombreMoto(moto) {
+  if (!moto) {
+    return 'Moto';
+  }
+  return moto.marca + ' ' + moto.modelo;
+}
+
+export function renderListadoMotos(listaMotos, contenedor, pendientesPorMoto) {
   let html = '';
 
   for (let i = 0; i < listaMotos.length; i++) {
     const moto = listaMotos[i];
     const claseEstado = obtenerClaseEstado(moto.estado);
+    const nombreVisible = formatearNombreMoto(moto);
+    let totalPendientes = 0;
+    if (pendientesPorMoto && pendientesPorMoto[moto.id] !== undefined) {
+      totalPendientes = pendientesPorMoto[moto.id];
+    }
 
     html += `
       <article class="tarjeta-moto">
         <div class="tarjeta-img-placeholder">
-          <span>${moto.marca} ${moto.modelo}</span>
+          <span>${nombreVisible}</span>
         </div>
         <div class="tarjeta-info">
-          <h2>${moto.marca} ${moto.modelo}</h2>
+          <h2>${nombreVisible}</h2>
           <p class="tarjeta-subtitulo">${moto.kmActuales.toLocaleString('es-ES')} km · Año ${moto.anio}</p>
+          <p class="tarjeta-pendientes">Mantenimientos pendientes: ${totalPendientes}</p>
           <span class="badge-estado ${claseEstado}">${moto.estado}</span>
         </div>
         <button type="button" class="btn-primario btn-ancho btn-ver-moto" data-id="${moto.id}">
@@ -42,13 +55,15 @@ export function renderAlertas(listaMantenimientos, listaMotos, contenedor) {
     const alerta = listaMantenimientos[i];
 
     if (alerta.estado === 'Pendiente') {
-      let nombreMoto = 'Moto';
+      const motoEncontrada = listaMotos.find(function (m) {
+        return m.id === Number(alerta.motoId);
+      });
 
-      for (let j = 0; j < listaMotos.length; j++) {
-        if (listaMotos[j].id === alerta.motoId) {
-          nombreMoto = `${listaMotos[j].marca} ${listaMotos[j].modelo}`;
-          break;
-        }
+      let nombreMoto;
+      if (motoEncontrada) {
+        nombreMoto = formatearNombreMoto(motoEncontrada);
+      } else {
+        nombreMoto = 'Moto no encontrada (ID ' + alerta.motoId + ')';
       }
 
       html += `
@@ -69,6 +84,7 @@ export function renderAlertas(listaMantenimientos, listaMotos, contenedor) {
 
 export function renderDetalleMoto(moto, mantenimientosMoto, contenedor) {
   let htmlMantenimientos = '';
+  const nombreVisible = formatearNombreMoto(moto);
 
   if (mantenimientosMoto.length === 0) {
     htmlMantenimientos = '<p>Esta moto aún no tiene mantenimientos registrados.</p>';
@@ -112,10 +128,10 @@ export function renderDetalleMoto(moto, mantenimientosMoto, contenedor) {
     <div class="panel-detalle">
       <div class="detalle-cabecera">
         <div class="detalle-img-placeholder">
-          <span>${moto.marca} ${moto.modelo}</span>
+          <span>${nombreVisible}</span>
         </div>
         <div class="detalle-datos">
-          <h1>${moto.marca} ${moto.modelo} (${moto.anio})</h1>
+          <h1>${nombreVisible} (${moto.anio})</h1>
           <span class="badge-estado ${obtenerClaseEstado(moto.estado)}">${moto.estado}</span>
           <p><strong>Matrícula:</strong> ${moto.matricula}</p>
           <p><strong>Kilómetros actuales:</strong> ${moto.kmActuales.toLocaleString('es-ES')} km</p>

@@ -76,15 +76,54 @@ function buscarMotoPorId(idBuscado) {
 
 function buscarMantenimientosDeMoto(idBuscado) {
     const listaMantenimientos = obtenerTodos('mantenimientos');
-    const resultado = [];
+    return listaMantenimientos.filter(function(mantenimiento){
+        return mantenimiento.motoId === idBuscado;
+    });
+}
 
-    for (let i = 0; i < listaMantenimientos.length; i++) {
-        if (listaMantenimientos[i].motoId === idBuscado) {
-            resultado.push(listaMantenimientos[i]);
-        }
+export function resumenPendientesMoto(id){
+    const idNumerico = Number(id);
+    const moto = buscarMotoPorId(idNumerico);
+
+    if (!moto){
+        return{
+            encontrada: false,
+            mensaje: 'No existe ninguna moto con el id ' + id
+        };
     }
+    const mantenimientosMoto= buscarMantenimientosDeMoto(idNumerico);
+    const pendientes = mantenimientosMoto.filter(function(mantenimiento){
+        return mantenimiento.estado === 'Pendiente';
+    });
 
-    return resultado;
+    pendientes.sort(function(a, b){
+        if(a.fecha < b.fecha){
+            return -1;
+        }
+        if(a.fecha > b.fecha){
+            return 1;
+        }
+        return 0;
+    });
+
+    const titulosPendientes = pendientes.map(function(mantenimiento){
+        return mantenimiento.titulo;
+    });
+
+    return {
+        encontrada: true,
+        moto: moto,
+        totalMantenimientos: mantenimientosMoto.length,
+        totalPendientes: pendientes.length,
+        titulosPendientes: titulosPendientes
+    };
+}
+
+export function contarPendientesMoto(motoId, listaMantenimientos) {
+    const pendientes = listaMantenimientos.filter(function (mantenimiento) {
+        return mantenimiento.motoId === motoId && mantenimiento.estado === 'Pendiente';
+    });
+    return pendientes.length;
 }
 
 function mostrarVista(idVista) {
@@ -516,7 +555,12 @@ function iniciarApp() {
     cargarDatosIniciales();
     const listaMotos = obtenerTodos('motos');
     const listaMantenimientos = obtenerTodos('mantenimientos');
-    renderListadoMotos(listaMotos, contenedorMotos);
+    const pendientesPorMoto = {};
+    for (let i = 0; i < listaMotos.length; i++) {
+        const idMoto = listaMotos[i].id;
+        pendientesPorMoto[idMoto] = contarPendientesMoto(idMoto, listaMantenimientos);
+    }
+    renderListadoMotos(listaMotos, contenedorMotos, pendientesPorMoto);
     renderAlertas(listaMantenimientos, listaMotos, contenedorAlertas);
 
     contenedorMotos.addEventListener('click', manejarClicMotos);

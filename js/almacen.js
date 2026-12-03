@@ -9,12 +9,9 @@ export function obtenerTodos(coleccion){
 
 export function obtenerPorId(coleccion, id){
     const todos = obtenerTodos(coleccion);
-    for (let i = 0; i < todos.length; i++){
-        if(todos[i].id === id){
-            return todos[i];
-        }
-    }
-    return null;
+    return todos.find(function(elemento){
+        return elemento.id === id;
+    });
 }
 
 export function crear(coleccion, dato){
