@@ -216,3 +216,43 @@ export function renderMensajes(listaMensajes, contenedor) {
 
   contenedor.innerHTML = html;
 }
+
+export function renderMenu(listaEnlaces, contenedor, vistaActiva) {
+  contenedor.innerHTML = '';
+  const enlacesCreados = [];
+
+  for (let i = 0; i < listaEnlaces.length; i++) {
+    const item = listaEnlaces[i];
+    const li = document.createElement('li');
+    const enlace = document.createElement('a');
+
+    enlace.href = item.href;
+    enlace.textContent = item.texto;
+    enlace.setAttribute('data-vista', item.vista);
+
+    if (item.vista === vistaActiva) {
+      enlace.className = 'activo';
+    }
+
+    li.appendChild(enlace);
+    contenedor.appendChild(li);
+    enlacesCreados.push(enlace);
+  }
+
+  return enlacesCreados;
+}
+
+export function resaltarEnlaceActivo(contenedor, vistaActiva) {
+  const enlaces = contenedor.querySelectorAll('a');
+  let enlaceMarcado = null;
+
+  for (let i = 0; i < enlaces.length; i++) {
+    enlaces[i].classList.remove('activo');
+    if (enlaces[i].dataset.vista === vistaActiva) {
+      enlaces[i].classList.add('activo');
+      enlaceMarcado = enlaces[i];
+    }
+  }
+
+  return enlaceMarcado;
+}

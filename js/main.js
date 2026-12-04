@@ -1,5 +1,3 @@
-import { motos, mantenimientos } from './datos.js';
-import { renderListadoMotos, renderAlertas, renderDetalleMoto, renderUsuarios, renderMensajes } from './ui.js';
 import { obtenerTodos, obtenerPorId, crear, actualizar, borrar, obtenerValor, guardarValor, borrarValor } from './almacen.js';
 import {
     validarObligatorio,
@@ -10,13 +8,13 @@ import {
     validarFechaNacimiento,
     validarTelefono
 } from './validacion.js';
-
+import { motos, mantenimientos, enlacesMenu } from './datos.js';
+import { renderListadoMotos, renderAlertas, renderDetalleMoto, renderUsuarios, renderMensajes, renderMenu, resaltarEnlaceActivo } from './ui.js';
 const vistaDetalle = document.querySelector('#vista-detalle');
 const tituloGaraje = document.querySelector('#titulo-garaje');
 const contenedorMotos = document.querySelector('#contenedor-motos');
 const contenedorAlertas = document.querySelector('#contenedor-alertas');
 const vistas = document.querySelectorAll('.vista');
-const enlacesNav = document.querySelectorAll('.nav-links a');
 
 const formRegistro = document.querySelector('#form-registro');
 const tituloRegistro = document.querySelector('#titulo-registro');
@@ -143,12 +141,8 @@ function mostrarVista(idVista) {
         vistaMenu = 'vista-contacto';
     }
 
-    for (let i = 0; i < enlacesNav.length; i++) {
-        enlacesNav[i].classList.remove('activo');
-        if (enlacesNav[i].dataset.vista === vistaMenu) {
-            enlacesNav[i].classList.add('activo');
-        }
-    }
+    const contenedorMenu = document.querySelector('.nav-links');
+    resaltarEnlaceActivo(contenedorMenu, vistaMenu);
     window.scrollTo(0, 0);
 }
 
@@ -551,6 +545,9 @@ function iniciarApp() {
     if (!contenedorMotos || !contenedorAlertas) {
         return;
     }
+
+    const contenedorMenu = document.querySelector('.nav-links');
+    renderMenu(enlacesMenu, contenedorMenu, 'vista-listado');
 
     cargarDatosIniciales();
     const listaMotos = obtenerTodos('motos');

@@ -256,3 +256,11 @@ export const mantenimientos = [
         notas: 'Desgaste al límite en disco delantero.'
     }
 ];
+
+export const enlacesMenu = [
+    { texto: 'Garaje', vista: 'vista-listado', href: '#vista-listado'},
+    { texto: 'Mapa', vista: 'vista-talleres', href: '#vista-talleres' },
+    { texto: 'Guía', vista: 'vista-guia', href: '#vista-guia' },
+    { texto: 'Acceso', vista: 'vista-registro', href: '#vista-registro' },
+    { texto: 'Contacto', vista: 'vista-contacto', href: '#vista-contacto' }
+];
