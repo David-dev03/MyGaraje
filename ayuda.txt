@@ -1,0 +1,16 @@
+GUÍA RÁPIDA DE MYGARAJE
+=======================
+
+1. Control del garaje
+   - En la pantalla principal ves todas tus motos con sus kilómetros actuales y las revisiones pendientes.
+   - Pulsa "Ver mantenimientos" en cualquier moto para abrir su ficha técnica y su historial completo.
+
+2. Estados de mantenimiento
+   - Al día: la moto no tiene avisos urgentes ni revisiones próximas.
+   - Revisión próxima: conviene ir preparando el cambio o pedir cita en el taller.
+   - Alerta urgente: revisión pasada o avería pendiente que requiere atención inmediata.
+
+3. Consejos básicos antes de salir
+   - Comprueba la presión de los neumáticos en frío.
+   - Revisa la tensión y el engrase de la cadena cada 500 - 800 km.
+   - Verifica el nivel de aceite con la moto recta según indique el manual.
