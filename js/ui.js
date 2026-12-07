@@ -16,6 +16,11 @@ export function formatearNombreMoto(moto) {
 }
 
 export function renderListadoMotos(listaMotos, contenedor, pendientesPorMoto) {
+  if (listaMotos.length === 0) {
+    contenedor.innerHTML = '<p class="estado-vacio">No hay motos que mostrar.</p>';
+    return;
+  }
+
   let html = '';
 
   for (let i = 0; i < listaMotos.length; i++) {
@@ -148,19 +153,24 @@ export function renderDetalleMoto(moto, mantenimientosMoto, contenedor) {
   `;
 }
 
-export function renderUsuarios(listaUsuarios, contenedor, idPerfilActivo) {
+export function renderUsuarios(listaUsuarios, contenedor, idUsuarioActivo, haySesion) {
   if (listaUsuarios.length === 0) {
-    contenedor.innerHTML = '<p>No hay usuarios registrados todavía.</p>';
+    contenedor.innerHTML = '<p class="estado-vacio">No hay usuarios registrados todavía.</p>';
     return;
   }
 
   let html = '';
   for (let i = 0; i < listaUsuarios.length; i++) {
     const u = listaUsuarios[i];
-    const esActivo = u.id === idPerfilActivo;
+    const esActivo = u.id === idUsuarioActivo;
     let etiquetaActivo = '';
     if (esActivo) {
-      etiquetaActivo = '<span class="badge-estado badge-ok">Perfil activo</span>';
+      etiquetaActivo = '<span class="badge-estado badge-ok">Sesión activa</span>';
+    }
+
+    let botonBorrar = '';
+    if (haySesion) {
+      botonBorrar = `<button type="button" class="btn-secundario btn-borrar-usuario" data-id="${u.id}">Borrar</button>`;
     }
 
     html += `
@@ -168,9 +178,8 @@ export function renderUsuarios(listaUsuarios, contenedor, idPerfilActivo) {
         <div class="mantenimiento-cabecera">
           <h3>${u.nombre} ${etiquetaActivo}</h3>
           <div class="acciones-tarjeta">
-            <button type="button" class="btn-primario btn-usar-perfil" data-id="${u.id}">Usar perfil</button>
             <button type="button" class="btn-secundario btn-editar-usuario" data-id="${u.id}">Editar</button>
-            <button type="button" class="btn-secundario btn-borrar-usuario" data-id="${u.id}">Borrar</button>
+            ${botonBorrar}
           </div>
         </div>
         <p><strong>Correo:</strong> ${u.correo}</p>
@@ -182,9 +191,9 @@ export function renderUsuarios(listaUsuarios, contenedor, idPerfilActivo) {
   contenedor.innerHTML = html;
 }
 
-export function renderMensajes(listaMensajes, contenedor) {
+export function renderMensajes(listaMensajes, contenedor, haySesion) {
   if (listaMensajes.length === 0) {
-    contenedor.innerHTML = '<p>Todavía no has enviado ningún mensaje.</p>';
+    contenedor.innerHTML = '<p class="estado-vacio">Todavía no has enviado ningún mensaje.</p>';
     return;
   }
 
@@ -201,11 +210,16 @@ export function renderMensajes(listaMensajes, contenedor) {
       etiquetaLlamada = '<span class="badge-estado badge-aviso">Prefiere llamada</span>';
     }
 
+    let botonBorrar = '';
+    if (haySesion) {
+      botonBorrar = `<button type="button" class="btn-secundario btn-borrar-mensaje" data-id="${m.id}">Borrar</button>`;
+    }
+
     html += `
       <article class="item-mantenimiento">
         <div class="mantenimiento-cabecera">
           <h3>${m.motivo} ${etiquetaLlamada}</h3>
-          <button type="button" class="btn-secundario btn-borrar-mensaje" data-id="${m.id}">Borrar</button>
+          ${botonBorrar}
         </div>
         <p><strong>De:</strong> ${m.nombre} (${m.correo})</p>
         <p><strong>Teléfono:</strong> ${textoTelefono} · <strong>Fecha:</strong> ${m.fecha}</p>
@@ -255,4 +269,33 @@ export function resaltarEnlaceActivo(contenedor, vistaActiva) {
   }
 
   return enlaceMarcado;
+}
+
+export function renderEstadoCarga(contenedor, texto = 'Cargando...') {
+  contenedor.innerHTML = `<p class="estado-carga">${texto}</p>`;
+}
+
+export function renderEstadoError(contenedor, mensaje) {
+  contenedor.innerHTML = `<p class="estado-error" role="alert">${mensaje}</p>`;
+}
+
+export function renderTextoAyuda(texto, contenedor) {
+  const pre = document.createElement('pre');
+  pre.className = 'texto-ayuda';
+  pre.textContent = texto;
+  contenedor.innerHTML = '';
+  contenedor.appendChild(pre);
+}
+
+export function renderEstadoSesion(usuario, contenedor) {
+  if (usuario) {
+    contenedor.innerHTML = `
+      <span>Hola, <strong>${usuario.nombre}</strong></span>
+      <button type="button" id="btn-cerrar-sesion" class="btn-secundario">Cerrar sesión</button>
+    `;
+  } else {
+    contenedor.innerHTML = `
+      <button type="button" class="btn-secundario" data-vista="vista-login">Iniciar sesión</button>
+    `;
+  }
 }

@@ -537,3 +537,73 @@ body {
 .oculto {
     display: none !important;
 }
+
+/* Estados de carga, vacío y error */
+.estado-carga,
+.estado-vacio {
+    grid-column: 1 / -1;
+    padding: var(--sp-16);
+    background-color: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--rad-8);
+    color: var(--color-on-surface-secondary);
+    text-align: center;
+}
+
+.estado-error {
+    grid-column: 1 / -1;
+    padding: var(--sp-12) var(--sp-16);
+    background-color: #fef2f2;
+    border: 1px solid #fecaca;
+    border-radius: var(--rad-8);
+    color: var(--color-error);
+    font-weight: 600;
+}
+
+.texto-ayuda {
+    white-space: pre-wrap;
+    font-family: inherit;
+    font-size: 0.95rem;
+    line-height: 1.6;
+    color: var(--color-on-surface);
+    background-color: var(--gray-100);
+    padding: var(--sp-16);
+    border-radius: var(--rad-8);
+    margin: var(--sp-16) 0;
+}
+
+/* Barra de búsqueda, filtro y ordenación */
+.barra-filtros {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: 2fr 1fr 1fr;
+    gap: var(--sp-12);
+    background-color: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--rad-8);
+    padding: var(--sp-16);
+}
+
+.barra-filtros .campo-form {
+    margin: 0;
+}
+
+/* Estado de sesión en cabecera */
+.estado-sesion {
+    display: flex;
+    align-items: center;
+    gap: var(--sp-12);
+    font-size: 0.9rem;
+}
+
+.estado-sesion .btn-secundario {
+    margin-bottom: 0;
+    padding: 6px var(--sp-12);
+    font-size: 0.85rem;
+}
+
+@media (max-width: 600px) {
+    .barra-filtros {
+        grid-template-columns: 1fr;
+    }
+}

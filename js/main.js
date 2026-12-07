@@ -1,4 +1,4 @@
-import { obtenerTodos, obtenerPorId, crear, actualizar, borrar, obtenerValor, guardarValor, borrarValor } from './almacen.js';
+import { obtenerTodos, obtenerPorId, crear, actualizar, borrar } from './almacen.js';
 import {
     validarObligatorio,
     validarLongitud,
@@ -8,13 +8,43 @@ import {
     validarFechaNacimiento,
     validarTelefono
 } from './validacion.js';
-import { motos, mantenimientos, enlacesMenu } from './datos.js';
-import { renderListadoMotos, renderAlertas, renderDetalleMoto, renderUsuarios, renderMensajes, renderMenu, resaltarEnlaceActivo } from './ui.js';
+import {
+    renderListadoMotos,
+    renderAlertas,
+    renderDetalleMoto,
+    renderUsuarios,
+    renderMensajes,
+    renderMenu,
+    resaltarEnlaceActivo,
+    renderEstadoCarga,
+    renderEstadoError,
+    renderTextoAyuda,
+    renderEstadoSesion
+} from './ui.js';
+
+const enlacesMenu = [
+    { texto: 'Garaje', vista: 'vista-listado', href: '#vista-listado' },
+    { texto: 'Mapa', vista: 'vista-talleres', href: '#vista-talleres' },
+    { texto: 'Guía', vista: 'vista-guia', href: '#vista-guia' },
+    { texto: 'Acceso', vista: 'vista-login', href: '#vista-login' },
+    { texto: 'Contacto', vista: 'vista-contacto', href: '#vista-contacto' }
+];
 const vistaDetalle = document.querySelector('#vista-detalle');
 const tituloGaraje = document.querySelector('#titulo-garaje');
+const btnAnadirMoto = document.querySelector('.btn-anadir-moto');
+const estadoSesion = document.querySelector('#estado-sesion');
+const buscadorMotos = document.querySelector('#buscador-motos');
+const filtroEstado = document.querySelector('#filtro-estado');
+const ordenMotos = document.querySelector('#orden-motos');
 const contenedorMotos = document.querySelector('#contenedor-motos');
 const contenedorAlertas = document.querySelector('#contenedor-alertas');
 const vistas = document.querySelectorAll('.vista');
+
+const formLogin = document.querySelector('#form-login');
+const loginNombre = document.querySelector('#login-nombre');
+const loginCorreo = document.querySelector('#login-correo');
+const btnLogin = document.querySelector('#btn-login');
+const errorFormLogin = document.querySelector('#error-form-login');
 
 const formRegistro = document.querySelector('#form-registro');
 const tituloRegistro = document.querySelector('#titulo-registro');
@@ -26,8 +56,12 @@ const regNombre = document.querySelector('#reg-nombre');
 const regCorreo = document.querySelector('#reg-correo');
 const regPassword = document.querySelector('#reg-password');
 const regRepetir = document.querySelector('#reg-repetir');
+const grupoRegPassword = document.querySelector('#grupo-reg-password');
+const grupoRegRepetir = document.querySelector('#grupo-reg-repetir');
 const regFecha = document.querySelector('#reg-fecha');
 const regCondiciones = document.querySelector('#reg-condiciones');
+const errorFormRegistro = document.querySelector('#error-form-registro');
+const errorUsuarios = document.querySelector('#error-usuarios');
 
 const formContacto = document.querySelector('#form-contacto');
 const contenedorMensajes = document.querySelector('#contenedor-mensajes');
@@ -38,58 +72,88 @@ const conLlamar = document.querySelector('#con-llamar');
 const conMotivo = document.querySelector('#con-motivo');
 const conMensaje = document.querySelector('#con-mensaje');
 const contadorMensaje = document.querySelector('#contador-mensaje');
+const errorFormContacto = document.querySelector('#error-form-contacto');
+const errorMensajes = document.querySelector('#error-mensajes');
+const contenidoAyuda = document.querySelector('#contenido-ayuda');
 
 let idUsuarioEditando = null;
 
-function obtenerIdPerfilActivo() {
-    const guardado = obtenerValor('perfilActivoId');
-    if (guardado === null) {
-        return null;
-    }
-    return Number(guardado);
-}
-
-function actualizarTituloPerfil() {
-    const idPerfil = obtenerIdPerfilActivo();
-    if (idPerfil === null) {
-        tituloGaraje.textContent = 'MyGaraje';
+function mostrarErrorGeneral(elemento, mensaje) {
+    if (!elemento) {
         return;
     }
-    const usuario = obtenerPorId('usuarios', idPerfil);
-    if (usuario) {
-        tituloGaraje.textContent = 'MyGaraje · Perfil: ' + usuario.nombre;
+    if (mensaje) {
+        elemento.textContent = mensaje;
+        elemento.classList.remove('oculto');
     } else {
-        tituloGaraje.textContent = 'MyGaraje';
+        elemento.textContent = '';
+        elemento.classList.add('oculto');
     }
 }
 
-function pintarUsuarios() {
-    renderUsuarios(obtenerTodos('usuarios'), contenedorUsuarios, obtenerIdPerfilActivo());
-    actualizarTituloPerfil();
+function obtenerUsuarioActivo() {
+    const guardado = sessionStorage.getItem('usuarioActivo');
+    if (!guardado) {
+        return null;
+    }
+    return JSON.parse(guardado);
 }
 
-function buscarMotoPorId(idBuscado) {
+function guardarUsuarioActivo(usuario) {
+    sessionStorage.setItem('usuarioActivo', JSON.stringify(usuario));
+}
+
+function cerrarSesion() {
+    sessionStorage.removeItem('usuarioActivo');
+}
+
+function actualizarInterfazSesion() {
+    const usuario = obtenerUsuarioActivo();
+    renderEstadoSesion(usuario, estadoSesion);
+
+    if (usuario) {
+        tituloGaraje.textContent = 'MyGaraje · ' + usuario.nombre;
+        btnAnadirMoto.classList.remove('oculto');
+    } else {
+        tituloGaraje.textContent = 'MyGaraje';
+        btnAnadirMoto.classList.add('oculto');
+    }
+}
+
+async function pintarUsuarios() {
+    mostrarErrorGeneral(errorUsuarios, null);
+    renderEstadoCarga(contenedorUsuarios, 'Cargando usuarios...');
+    try {
+        const lista = await obtenerTodos('usuarios');
+        const usuarioActivo = obtenerUsuarioActivo();
+        const idActivo = usuarioActivo ? usuarioActivo.id : null;
+        renderUsuarios(lista, contenedorUsuarios, idActivo, Boolean(usuarioActivo));
+    } catch {
+        renderEstadoError(contenedorUsuarios, 'No se pudieron cargar los usuarios. Comprueba que la API está encendida.');
+    }
+}
+
+async function buscarMotoPorId(idBuscado) {
     return obtenerPorId('motos', idBuscado);
 }
 
-function buscarMantenimientosDeMoto(idBuscado) {
-    const listaMantenimientos = obtenerTodos('mantenimientos');
-    return listaMantenimientos.filter(function(mantenimiento){
-        return mantenimiento.motoId === idBuscado;
-    });
+async function buscarMantenimientosDeMoto(idBuscado) {
+    const parametros = new URLSearchParams();
+    parametros.set('motoId', idBuscado);
+    return obtenerTodos('mantenimientos', parametros);
 }
 
-export function resumenPendientesMoto(id){
+export async function resumenPendientesMoto(id) {
     const idNumerico = Number(id);
-    const moto = buscarMotoPorId(idNumerico);
+    const moto = await buscarMotoPorId(idNumerico);
 
-    if (!moto){
-        return{
+    if (!moto) {
+        return {
             encontrada: false,
             mensaje: 'No existe ninguna moto con el id ' + id
         };
     }
-    const mantenimientosMoto= buscarMantenimientosDeMoto(idNumerico);
+    const mantenimientosMoto = await buscarMantenimientosDeMoto(idNumerico);
     const pendientes = mantenimientosMoto.filter(function(mantenimiento){
         return mantenimiento.estado === 'Pendiente';
     });
@@ -135,8 +199,8 @@ function mostrarVista(idVista) {
     }
 
     let vistaMenu = idVista;
-    if (idVista === 'vista-usuarios') {
-        vistaMenu = 'vista-registro';
+    if (idVista === 'vista-usuarios' || idVista === 'vista-registro') {
+        vistaMenu = 'vista-login';
     } else if (idVista === 'vista-mensajes') {
         vistaMenu = 'vista-contacto';
     }
@@ -155,16 +219,25 @@ function manejarClicNav(event) {
     mostrarVista(boton.dataset.vista);
 }
 
-function mostrarDetalle(motoId) {
-    const motoSeleccionada = buscarMotoPorId(motoId);
-    if (!motoSeleccionada) {
-        return;
-    }
-
-    const mantenimientosAsociados = buscarMantenimientosDeMoto(motoId);
-    renderDetalleMoto(motoSeleccionada, mantenimientosAsociados, vistaDetalle);
-
+async function mostrarDetalle(motoId) {
     mostrarVista('vista-detalle');
+    renderEstadoCarga(vistaDetalle, 'Cargando ficha de la moto...');
+
+    try {
+        const [motoSeleccionada, mantenimientosAsociados] = await Promise.all([
+            buscarMotoPorId(motoId),
+            buscarMantenimientosDeMoto(motoId)
+        ]);
+        if (!motoSeleccionada) {
+            renderEstadoError(vistaDetalle, 'No se encontró la moto solicitada.');
+            return;
+        }
+        renderDetalleMoto(motoSeleccionada, mantenimientosAsociados, vistaDetalle);
+    } catch {
+        vistaDetalle.innerHTML =
+            '<button type="button" id="btn-volver" class="btn-secundario">← Volver a Mis motos</button>' +
+            '<p class="estado-error" role="alert">No se pudo cargar el detalle de la moto. Comprueba que la API está encendida.</p>';
+    }
 }
 
 function volverAListado() {
@@ -258,11 +331,110 @@ function limpiarFormularioRegistro() {
     tituloRegistro.textContent = 'Registro de usuario';
     btnGuardarUsuario.textContent = 'Registrarme';
     btnCancelarEdicion.classList.add('oculto');
+    grupoRegPassword.classList.remove('oculto');
+    grupoRegRepetir.classList.remove('oculto');
+    mostrarErrorGeneral(errorFormRegistro, null);
 
     const campos = [regNombre, regCorreo, regPassword, regRepetir, regFecha, regCondiciones];
     for (let i = 0; i < campos.length; i++) {
         delete campos[i].dataset.tocado;
         mostrarErrorCampo(campos[i], null);
+    }
+}
+
+function obtenerErrorLogin(campo) {
+    if (campo.required) {
+        const errorObligatorio = validarObligatorio(campo.value);
+        if (errorObligatorio) {
+            return errorObligatorio;
+        }
+    }
+    if (campo.id === 'login-nombre') {
+        const min = campo.minLength > 0 ? campo.minLength : null;
+        const max = campo.maxLength > 0 ? campo.maxLength : null;
+        return validarLongitud(campo.value, min, max);
+    }
+    if (campo.id === 'login-correo') {
+        return validarEmail(campo.value);
+    }
+    return null;
+}
+
+function validarCampoLogin(campo) {
+    const error = obtenerErrorLogin(campo);
+    mostrarErrorCampo(campo, error);
+    return error === null;
+}
+
+function limpiarFormularioLogin() {
+    formLogin.reset();
+    mostrarErrorGeneral(errorFormLogin, null);
+    const campos = [loginNombre, loginCorreo];
+    for (let i = 0; i < campos.length; i++) {
+        delete campos[i].dataset.tocado;
+        mostrarErrorCampo(campos[i], null);
+    }
+}
+
+function manejarBlurLogin(event) {
+    const campo = event.target;
+    if (!campo.name) {
+        return;
+    }
+    campo.dataset.tocado = 'true';
+    validarCampoLogin(campo);
+}
+
+function manejarInputLogin(event) {
+    const campo = event.target;
+    if (!campo.name) {
+        return;
+    }
+    if (campo.dataset.tocado === 'true') {
+        validarCampoLogin(campo);
+    }
+}
+
+async function manejarSubmitLogin(event) {
+    event.preventDefault();
+    mostrarErrorGeneral(errorFormLogin, null);
+
+    const campos = [loginNombre, loginCorreo];
+    let primerCampoConError = null;
+
+    for (let i = 0; i < campos.length; i++) {
+        campos[i].dataset.tocado = 'true';
+        const esValido = validarCampoLogin(campos[i]);
+        if (!esValido && !primerCampoConError) {
+            primerCampoConError = campos[i];
+        }
+    }
+
+    if (primerCampoConError) {
+        primerCampoConError.focus();
+        return;
+    }
+
+    const parametros = new URLSearchParams();
+    parametros.set('nombre', loginNombre.value.trim());
+    parametros.set('correo', loginCorreo.value.trim());
+
+    btnLogin.disabled = true;
+    try {
+        const encontrados = await obtenerTodos('usuarios', parametros);
+        if (encontrados.length === 0) {
+            mostrarErrorGeneral(errorFormLogin, 'No existe ningún usuario con ese nombre y correo.');
+            return;
+        }
+        guardarUsuarioActivo(encontrados[0]);
+        limpiarFormularioLogin();
+        actualizarInterfazSesion();
+        await Promise.all([pintarUsuarios(), pintarMensajes()]);
+        mostrarVista('vista-listado');
+    } catch {
+        mostrarErrorGeneral(errorFormLogin, 'No se pudo comprobar el acceso. Comprueba que la API está encendida.');
+    } finally {
+        btnLogin.disabled = false;
     }
 }
 
@@ -288,10 +460,13 @@ function manejarInputRegistro(event) {
     }
 }
 
-function manejarSubmitRegistro(event) {
+async function manejarSubmitRegistro(event) {
     event.preventDefault();
+    mostrarErrorGeneral(errorFormRegistro, null);
 
-    const campos = [regNombre, regCorreo, regPassword, regRepetir, regFecha, regCondiciones];
+    const campos = idUsuarioEditando !== null
+        ? [regNombre, regCorreo, regFecha, regCondiciones]
+        : [regNombre, regCorreo, regPassword, regRepetir, regFecha, regCondiciones];
     let primerCampoConError = null;
 
     for (let i = 0; i < campos.length; i++) {
@@ -314,34 +489,41 @@ function manejarSubmitRegistro(event) {
         condicionesAceptadas: Boolean(regCondiciones.checked)
     };
 
-    if (idUsuarioEditando !== null) {
-        actualizar('usuarios', idUsuarioEditando, datosUsuario);
-    } else {
-        crear('usuarios', datosUsuario);
+    btnGuardarUsuario.disabled = true;
+    try {
+        if (idUsuarioEditando !== null) {
+            await actualizar('usuarios', idUsuarioEditando, datosUsuario);
+        } else {
+            await crear('usuarios', datosUsuario);
+        }
+        limpiarFormularioRegistro();
+        await pintarUsuarios();
+        mostrarVista('vista-usuarios');
+    } catch {
+        mostrarErrorGeneral(errorFormRegistro, 'No se pudo guardar el usuario. Comprueba que la API está encendida.');
+    } finally {
+        btnGuardarUsuario.disabled = false;
     }
-
-    limpiarFormularioRegistro();
-    pintarUsuarios();
-    mostrarVista('vista-usuarios');
 }
 
-function manejarClicUsuarios(event) {
-    const botonPerfil = event.target.closest('.btn-usar-perfil');
-    if (botonPerfil) {
-        const id = Number(botonPerfil.dataset.id);
-        guardarValor('perfilActivoId', id);
-        pintarUsuarios();
-        return;
-    }
+async function manejarClicUsuarios(event) {
+    mostrarErrorGeneral(errorUsuarios, null);
+
     const botonBorrar = event.target.closest('.btn-borrar-usuario');
     if (botonBorrar) {
         const id = Number(botonBorrar.dataset.id);
         if (confirm('¿Seguro que quieres borrar este usuario?')) {
-            borrar('usuarios', id);
-            if (obtenerIdPerfilActivo() === id) {
-                borrarValor('perfilActivoId');
+            try {
+                await borrar('usuarios', id);
+                const usuarioActivo = obtenerUsuarioActivo();
+                if (usuarioActivo && usuarioActivo.id === id) {
+                    cerrarSesion();
+                    actualizarInterfazSesion();
+                }
+                await pintarUsuarios();
+            } catch {
+                mostrarErrorGeneral(errorUsuarios, 'No se pudo borrar el usuario. Comprueba que la API está encendida.');
             }
-            pintarUsuarios();
         }
         return;
     }
@@ -349,22 +531,28 @@ function manejarClicUsuarios(event) {
     const botonEditar = event.target.closest('.btn-editar-usuario');
     if (botonEditar) {
         const id = Number(botonEditar.dataset.id);
-        const usuario = obtenerPorId('usuarios', id);
-        if (!usuario) {
-            return;
+        try {
+            const usuario = await obtenerPorId('usuarios', id);
+            if (!usuario) {
+                return;
+            }
+
+            limpiarFormularioRegistro();
+            idUsuarioEditando = id;
+            regNombre.value = usuario.nombre;
+            regCorreo.value = usuario.correo;
+            regFecha.value = usuario.fechaNacimiento;
+            regCondiciones.checked = Boolean(usuario.condicionesAceptadas);
+            grupoRegPassword.classList.add('oculto');
+            grupoRegRepetir.classList.add('oculto');
+
+            tituloRegistro.textContent = 'Editar usuario';
+            btnGuardarUsuario.textContent = 'Guardar cambios';
+            btnCancelarEdicion.classList.remove('oculto');
+            mostrarVista('vista-registro');
+        } catch {
+            mostrarErrorGeneral(errorUsuarios, 'No se pudo cargar el usuario para editar.');
         }
-
-        limpiarFormularioRegistro();
-        idUsuarioEditando = id;
-        regNombre.value = usuario.nombre;
-        regCorreo.value = usuario.correo;
-        regFecha.value = usuario.fechaNacimiento;
-        regCondiciones.checked = Boolean(usuario.condicionesAceptadas);
-
-        tituloRegistro.textContent = 'Editar usuario';
-        btnGuardarUsuario.textContent = 'Guardar cambios';
-        btnCancelarEdicion.classList.remove('oculto');
-        mostrarVista('vista-registro');
     }
 }
 
@@ -440,6 +628,7 @@ function validarCampoContacto(campo) {
 function limpiarFormularioContacto() {
     formContacto.reset();
     actualizarContadorMensaje();
+    mostrarErrorGeneral(errorFormContacto, null);
 
     const campos = [conNombre, conCorreo, conTelefono, conLlamar, conMotivo, conMensaje];
     for (let i = 0; i < campos.length; i++) {
@@ -477,8 +666,20 @@ function manejarInputContacto(event) {
     }
 }
 
-function manejarSubmitContacto(event) {
+async function pintarMensajes() {
+    mostrarErrorGeneral(errorMensajes, null);
+    renderEstadoCarga(contenedorMensajes, 'Cargando mensajes...');
+    try {
+        const lista = await obtenerTodos('mensajes');
+        renderMensajes(lista, contenedorMensajes, Boolean(obtenerUsuarioActivo()));
+    } catch {
+        renderEstadoError(contenedorMensajes, 'No se pudieron cargar los mensajes. Comprueba que la API está encendida.');
+    }
+}
+
+async function manejarSubmitContacto(event) {
     event.preventDefault();
+    mostrarErrorGeneral(errorFormContacto, null);
 
     const campos = [conNombre, conCorreo, conTelefono, conLlamar, conMotivo, conMensaje];
     let primerCampoConError = null;
@@ -506,16 +707,27 @@ function manejarSubmitContacto(event) {
         fecha: new Date().toISOString().slice(0, 10)
     };
 
-    crear('mensajes', datosMensaje);
-    guardarCookie('contactoNombre', datosMensaje.nombre, 7);
-    guardarCookie('contactoCorreo', datosMensaje.correo, 7);
+    const btnEnviar = formContacto.querySelector('button[type="submit"]');
+    btnEnviar.disabled = true;
 
-    limpiarFormularioContacto();
-    renderMensajes(obtenerTodos('mensajes'), contenedorMensajes);
-    mostrarVista('vista-mensajes');
+    try {
+        await crear('mensajes', datosMensaje);
+        guardarCookie('contactoNombre', datosMensaje.nombre, 7);
+        guardarCookie('contactoCorreo', datosMensaje.correo, 7);
+
+        limpiarFormularioContacto();
+        await pintarMensajes();
+        mostrarVista('vista-mensajes');
+    } catch {
+        mostrarErrorGeneral(errorFormContacto, 'No se pudo enviar el mensaje. Comprueba que la API está encendida.');
+    } finally {
+        btnEnviar.disabled = false;
+    }
 }
 
-function manejarClicMensajes(event) {
+async function manejarClicMensajes(event) {
+    mostrarErrorGeneral(errorMensajes, null);
+
     const botonBorrar = event.target.closest('.btn-borrar-mensaje');
     if (!botonBorrar) {
         return;
@@ -523,51 +735,117 @@ function manejarClicMensajes(event) {
 
     const id = Number(botonBorrar.dataset.id);
     if (confirm('¿Seguro que quieres borrar este mensaje?')) {
-        borrar('mensajes', id);
-        renderMensajes(obtenerTodos('mensajes'), contenedorMensajes);
+        try {
+            await borrar('mensajes', id);
+            await pintarMensajes();
+        } catch {
+            mostrarErrorGeneral(errorMensajes, 'No se pudo borrar el mensaje. Comprueba que la API está encendida.');
+        }
     }
 }
 
-function iniciarApp() {
-    function cargarDatosIniciales() {
-        if (obtenerTodos('motos').length === 0) {
-            for (let i = 0; i < motos.length; i++) {
-                crear('motos', motos[i]);
-            }
-        }
-        if (obtenerTodos('mantenimientos').length === 0) {
-            for (let i = 0; i < mantenimientos.length; i++) {
-                crear('mantenimientos', mantenimientos[i]);
-            }
-        }
-    }
+function construirParametrosMotos() {
+    const parametros = new URLSearchParams();
+    const texto = buscadorMotos.value.trim();
+    const estado = filtroEstado.value;
+    const orden = ordenMotos.value;
 
+    if (texto !== '') {
+        parametros.set('q', texto);
+    }
+    if (estado !== '') {
+        parametros.set('estado', estado);
+    }
+    if (orden !== '') {
+        const partes = orden.split('-');
+        parametros.set('_sort', partes[0]);
+        parametros.set('_order', partes[1]);
+    }
+    return parametros;
+}
+
+async function cargarMotosFiltradas() {
+    renderEstadoCarga(contenedorMotos, 'Cargando motos...');
+    try {
+        const parametros = construirParametrosMotos();
+        const [listaMotos, listaMantenimientos] = await Promise.all([
+            obtenerTodos('motos', parametros),
+            obtenerTodos('mantenimientos')
+        ]);
+        const pendientesPorMoto = {};
+        for (let i = 0; i < listaMotos.length; i++) {
+            const idMoto = listaMotos[i].id;
+            pendientesPorMoto[idMoto] = contarPendientesMoto(idMoto, listaMantenimientos);
+        }
+        renderListadoMotos(listaMotos, contenedorMotos, pendientesPorMoto);
+    } catch {
+        renderEstadoError(contenedorMotos, 'No se pudo conectar con el servidor. Comprueba que la API está encendida.');
+    }
+}
+
+async function cargarGaraje() {
+    renderEstadoCarga(contenedorAlertas, 'Cargando alertas...');
+    await cargarMotosFiltradas();
+
+    try {
+        const [listaMotos, listaMantenimientos] = await Promise.all([
+            obtenerTodos('motos'),
+            obtenerTodos('mantenimientos')
+        ]);
+        renderAlertas(listaMantenimientos, listaMotos, contenedorAlertas);
+    } catch {
+        renderEstadoError(contenedorAlertas, 'No se pudieron cargar las alertas.');
+    }
+}
+
+async function cargarAyuda() {
+    if (!contenidoAyuda) {
+        return;
+    }
+    renderEstadoCarga(contenidoAyuda, 'Cargando guía...');
+    try {
+        const respuesta = await fetch('./ayuda.txt');
+        if (!respuesta.ok) {
+            throw new Error(`Error ${respuesta.status} al cargar ayuda.txt`);
+        }
+        const texto = await respuesta.text();
+        renderTextoAyuda(texto, contenidoAyuda);
+    } catch {
+        renderEstadoError(contenidoAyuda, 'No se pudo cargar el archivo de ayuda.');
+    }
+}
+
+async function iniciarApp() {
     if (!contenedorMotos || !contenedorAlertas) {
         return;
     }
 
     const contenedorMenu = document.querySelector('.nav-links');
     renderMenu(enlacesMenu, contenedorMenu, 'vista-listado');
+    actualizarInterfazSesion();
 
-    cargarDatosIniciales();
-    const listaMotos = obtenerTodos('motos');
-    const listaMantenimientos = obtenerTodos('mantenimientos');
-    const pendientesPorMoto = {};
-    for (let i = 0; i < listaMotos.length; i++) {
-        const idMoto = listaMotos[i].id;
-        pendientesPorMoto[idMoto] = contarPendientesMoto(idMoto, listaMantenimientos);
-    }
-    renderListadoMotos(listaMotos, contenedorMotos, pendientesPorMoto);
-    renderAlertas(listaMantenimientos, listaMotos, contenedorAlertas);
+    estadoSesion.addEventListener('click', async function (event) {
+        if (event.target.id === 'btn-cerrar-sesion') {
+            cerrarSesion();
+            actualizarInterfazSesion();
+            await Promise.all([pintarUsuarios(), pintarMensajes()]);
+        }
+    });
+
+    buscadorMotos.addEventListener('input', cargarMotosFiltradas);
+    filtroEstado.addEventListener('change', cargarMotosFiltradas);
+    ordenMotos.addEventListener('change', cargarMotosFiltradas);
 
     contenedorMotos.addEventListener('click', manejarClicMotos);
     vistaDetalle.addEventListener('click', manejarClicDetalle);
     document.addEventListener('click', manejarClicNav);
 
-    pintarUsuarios();
-    renderMensajes(obtenerTodos('mensajes'), contenedorMensajes);
     cargarContactoDesdeCookie();
     actualizarContadorMensaje();
+
+    formLogin.addEventListener('blur', manejarBlurLogin, true);
+    formLogin.addEventListener('input', manejarInputLogin);
+    formLogin.addEventListener('submit', manejarSubmitLogin);
 
     formRegistro.addEventListener('blur', manejarBlurRegistro, true);
     formRegistro.addEventListener('input', manejarInputRegistro);
@@ -581,6 +859,13 @@ function iniciarApp() {
     formContacto.addEventListener('change', manejarInputContacto);
     formContacto.addEventListener('submit', manejarSubmitContacto);
     contenedorMensajes.addEventListener('click', manejarClicMensajes);
+
+    await Promise.all([
+        cargarGaraje(),
+        pintarUsuarios(),
+        pintarMensajes(),
+        cargarAyuda()
+    ]);
 }
 
 iniciarApp();

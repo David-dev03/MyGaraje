@@ -2,20 +2,32 @@
 
 Web para llevar al día los mantenimientos de mis motos. Sirve para controlar los kilómetros, ver cuándo toca revisión y elegir si hacerla yo mismo viendo una guía o buscar un taller cercano.
 
+## Puesta en marcha
+
+1. Instala las dependencias dentro de la carpeta del proyecto:
+   ```bash
+   npm install
+   ```
+2. En una terminal, arranca el servidor falso (`json-server`):
+   ```bash
+   npm run api
+   ```
+3. En otra terminal (o usando Live Server en VS Code), abre `index.html`. La API queda escuchando en `http://localhost:3000`.
+
 ## Backlog
 
 Priorizado de lo imprescindible a las mejoras futuras:
 
 - [x] **[Alta]** Montar el menú de navegación enlazando todas las secciones (`index.html`, `anadir-moto.html`, `talleres.html`, `guia-tareas.html` y `login.html`).
-- [x] **[Alta]** Generar el listado de motos y el bloque de alertas desde JavaScript (`js/datos.js` a través de `js/almacen.js`), sin datos escritos a mano en el HTML.
+- [x] **[Alta]** Generar el listado de motos y el bloque de alertas desde JavaScript (`db.json` a través de `js/almacen.js` con `fetch`), sin datos escritos a mano en el HTML.
 - [x] **[Alta]** Abrir la vista de detalle de una moto al pulsarla, mostrando su ficha técnica y su historial de mantenimientos.
 - [x] **[Media]** Convertir la navegación multipágina en una SPA sin recargar la página completa.
 - [ ] **[Media]** Implementar el formulario de añadir moto validando los campos y el tipo de seguimiento (estimado u OBD).
 - [ ] **[Media]** Listar talleres cercanos en `talleres.html` con filtro por zona y botón de cómo llegar.
-- [ ] **[Media]** Mostrar las guías paso a paso en `guia-tareas.html` y permitir marcar tareas como completadas.
-- [ ] **[Media]** Añadir filtros de búsqueda en el garaje (por marca, modelo o estado).
-- [ ] **[Baja]** Permitir añadir, editar y eliminar motos y mantenimientos guardando todo en `localStorage`.
-- [x] **[Baja]** Implementar formularios validados de registro de usuarios (sin guardar contraseña en claro) y contacto con persistencia en `localStorage` y cookies.
+- [x] **[Media]** Cargar la guía desde un fichero de texto (`ayuda.txt`) con `fetch` y `response.text()` dentro de la vista de guía.
+- [x] **[Media]** Añadir filtros de búsqueda en el garaje (por texto, estado y ordenación resueltos en el servidor).
+- [ ] **[Baja]** Permitir añadir, editar y eliminar motos y mantenimientos guardando todo en el servidor.
+- [x] **[Baja]** Implementar formularios validados de acceso, registro de usuarios (sin guardar ni pedir contraseña al editar) y contacto con persistencia en `json-server`, `sessionStorage` y cookies.
 
 ## Mapa de pantallas
 
@@ -68,3 +80,42 @@ Priorizado de lo imprescindible a las mejoras futuras:
 
 - Entender al principio cómo separar la lógica de almacenamiento en `js/almacen.js` usando `JSON.parse` y `JSON.stringify` sin mezclar funciones del DOM (`document.querySelectorAll`).
 - Organizar todas las vistas de la SPA dentro de `index.html` sin duplicar identificadores y coordinar la validación en `blur` / `input` solo cuando el usuario ya había tocado el campo.
+
+## Hito 3
+
+### Carga asíncrona frente a datos en el código
+
+- **Ventajas:** Los datos ya no están pegados en el código (`datos.js` desaparece) ni atrapados en el `localStorage` de un solo navegador; si se añaden motos, usuarios o mensajes desde otro sitio o se cambia `db.json`, la app los lee actualizados. Además, el filtro, la búsqueda y la ordenación los hace el servidor (`json-server`) sin tener que descargarlo todo y filtrarlo a mano.
+- **Inconvenientes:** La app depende de que el servidor esté encendido y tarda un tiempo en responder, así que hay que controlar los estados de carga, lista vacía y error si el servidor se cae.
+- **Qué ha cambiado en la app:** Todas las funciones de `js/almacen.js` ahora devuelven promesas usando `fetch`, y en `js/main.js` he tenido que pasar a `async/await` las funciones que cargan el garaje, el detalle de la moto, los usuarios, los mensajes y el login, metiendo `try/catch` para mostrar mensajes de error en pantalla y no vaciar los formularios si falla el guardado.
+
+### Por qué `fetch` con `async/await` y no otras alternativas
+
+- `XMLHttpRequest` funciona a base de eventos (`onload`, `onerror`) y queda mucho más largo y enrevesado de leer para peticiones sencillas.
+- `fetch` con `.then()` encadenados evita los callbacks antiguos, pero cuando tienes varias peticiones seguidas o `try/catch` para errores se acaba formando una cadena larga de `.then()` y `.catch()`.
+- Con `async/await` el código se lee de arriba abajo casi como si fuera síncrono y los errores (incluidos los que lanzamos cuando `!respuesta.ok`) se recogen en un único `try/catch`. Por ejemplo, en `js/almacen.js`:
+
+```js
+export async function crear(coleccion, dato) {
+    const respuesta = await fetch(`${URL_API}/${coleccion}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(dato),
+    });
+    if (!respuesta.ok) {
+        throw new Error(`Error ${respuesta.status} al crear en ${coleccion}`);
+    }
+    return respuesta.json();
+}
+```
+
+### Qué protege y qué no el inicio de sesión simulado
+
+- **Qué hace:** Comprueba en `json-server` si existe un usuario con ese `nombre` y `correo`, guarda la sesión en `sessionStorage` para que aguante mientras no se cierre la pestaña, muestra el nombre y el botón de cerrar sesión en la cabecera, y oculta el botón de «Añadir moto» o los botones de borrar usuarios y mensajes cuando no hay sesión iniciada.
+- **Qué no protege:** No protege los datos reales. Ocultar botones en el navegador solo cambia la interfaz: cualquiera puede abrir la consola, `curl` o Postman y hacer un `DELETE` o `POST` directo a `http://localhost:3000/usuarios` porque `json-server` no valida permisos ni contraseñas.
+- **Qué haría falta en una app real:** Un backend real que guarde las contraseñas con hash (por ejemplo bcrypt), compruebe las credenciales en el servidor, devuelva un token firmado o cookie `HttpOnly` (como JWT o sesión en servidor) y verifique en cada petición si el usuario tiene permiso antes de devolver o modificar datos.
+
+### Petición real de la app frente al fichero de texto
+
+- **Petición de búsqueda/filtro a la API:** Al buscar `"Yamaha"`, filtrar por `"Alerta urgente"` y ordenar por kilómetros descendentes, se hace un `GET` a `http://localhost:3000/motos?q=Yamaha&estado=Alerta+urgente&_sort=kmActuales&_order=desc`. Los criterios van en la **URL** (con `URLSearchParams`), el **cuerpo** va vacío porque es un `GET`, y la respuesta llega en **JSON** (leída con `respuesta.json()`). En cambio, al guardar un usuario o mensaje con `POST`, el cuerpo sí lleva los datos en JSON (`JSON.stringify(dato)`) con la cabecera `Content-Type: application/json`.
+- **Petición del fichero de texto (`ayuda.txt`):** Se hace un `GET` a `./ayuda.txt`, sin parámetros ni cuerpo, y como no es JSON sino texto plano, se lee con `respuesta.text()` para pintarlo en la sección **Guía**.

@@ -15,15 +15,42 @@
         </div>
         <nav aria-label="Navegación principal">
             <ul class="nav-links">
-            
+
             </ul>
         </nav>
+        <div id="estado-sesion" class="estado-sesion"></div>
     </header>
 
     <main class="contenedor">
         <section id="vista-listado" class="vista layout-garaje">
             <h1 id="titulo-garaje" class="titulo-garaje">MyGaraje</h1> <a href="anadir-moto.html"
-                data-vista="vista-anadir" class="btn-primario btn-anadir-moto">Añadir moto</a>
+                data-vista="vista-anadir" class="btn-primario btn-anadir-moto oculto">Añadir moto</a>
+
+            <div class="barra-filtros">
+                <div class="campo-form">
+                    <label for="buscador-motos">Buscar moto</label>
+                    <input type="search" id="buscador-motos" placeholder="Marca, modelo, matrícula...">
+                </div>
+                <div class="campo-form">
+                    <label for="filtro-estado">Estado</label>
+                    <select id="filtro-estado">
+                        <option value="">Todos los estados</option>
+                        <option value="Al día">Al día</option>
+                        <option value="Revisión próxima">Revisión próxima</option>
+                        <option value="Alerta urgente">Alerta urgente</option>
+                    </select>
+                </div>
+                <div class="campo-form">
+                    <label for="orden-motos">Ordenar por</label>
+                    <select id="orden-motos">
+                        <option value="id-asc">Orden por defecto</option>
+                        <option value="kmActuales-desc">Más kilómetros primero</option>
+                        <option value="kmActuales-asc">Menos kilómetros primero</option>
+                        <option value="anio-desc">Más nuevas primero</option>
+                        <option value="anio-asc">Más antiguas primero</option>
+                    </select>
+                </div>
+            </div>
 
             <div id="contenedor-motos" class="grid-motos"></div>
 
@@ -47,14 +74,51 @@
             <button type="button" class="btn-primario" data-vista="vista-listado">Volver al Garaje</button>
         </section>
 
-        <section id="vista-guia" class="vista oculto en-construccion">
-            <h1>Guía paso a paso</h1>
-            <p>Sección en construcción. Aquí verás los tutoriales de mantenimiento.</p>
-            <button type="button" class="btn-primario" data-vista="vista-listado">Volver al Garaje</button>
+        <section id="vista-guia" class="vista oculto">
+            <div class="panel-detalle">
+                <h1>Guía de MyGaraje</h1>
+                <div id="contenido-ayuda"></div>
+                <div class="acciones-form">
+                    <button type="button" class="btn-primario" data-vista="vista-listado">Volver al Garaje</button>
+                </div>
+            </div>
+        </section>
+
+        <section id="vista-login" class="vista oculto">
+            <div class="subnav-vista">
+                <button type="button" class="btn-primario" data-vista="vista-login">Iniciar sesión</button>
+                <button type="button" class="btn-secundario" data-vista="vista-registro">Registro</button>
+                <button type="button" class="btn-secundario" data-vista="vista-usuarios">Usuarios</button>
+            </div>
+            <div class="panel-detalle">
+                <h1>Iniciar sesión</h1>
+                <form id="form-login" class="formulario" novalidate>
+                    <div class="campo-form">
+                        <label for="login-nombre">Nombre de usuario</label>
+                        <input type="text" id="login-nombre" name="nombre" required minlength="3" maxlength="30"
+                            aria-describedby="error-login-nombre">
+                        <p id="error-login-nombre" class="error-campo"></p>
+                    </div>
+
+                    <div class="campo-form">
+                        <label for="login-correo">Correo electrónico</label>
+                        <input type="email" id="login-correo" name="correo" required maxlength="100"
+                            aria-describedby="error-login-correo">
+                        <p id="error-login-correo" class="error-campo"></p>
+                    </div>
+
+                    <p id="error-form-login" class="estado-error oculto" role="alert"></p>
+
+                    <div class="acciones-form">
+                        <button type="submit" id="btn-login" class="btn-primario">Entrar</button>
+                    </div>
+                </form>
+            </div>
         </section>
 
         <section id="vista-registro" class="vista oculto">
             <div class="subnav-vista">
+                <button type="button" class="btn-secundario" data-vista="vista-login">Iniciar sesión</button>
                 <button type="button" class="btn-primario" data-vista="vista-registro">Registro</button>
                 <button type="button" class="btn-secundario" data-vista="vista-usuarios">Usuarios</button>
             </div>
@@ -75,14 +139,14 @@
                         <p id="error-reg-correo" class="error-campo"></p>
                     </div>
 
-                    <div class="campo-form">
+                    <div id="grupo-reg-password" class="campo-form">
                         <label for="reg-password">Contraseña</label>
                         <input type="password" id="reg-password" name="password" required minlength="8" maxlength="50"
                             aria-describedby="error-reg-password">
                         <p id="error-reg-password" class="error-campo"></p>
                     </div>
 
-                    <div class="campo-form">
+                    <div id="grupo-reg-repetir" class="campo-form">
                         <label for="reg-repetir">Repetir contraseña</label>
                         <input type="password" id="reg-repetir" name="repetir" required minlength="8" maxlength="50"
                             aria-describedby="error-reg-repetir">
@@ -105,6 +169,8 @@
                         <p id="error-reg-condiciones" class="error-campo"></p>
                     </div>
 
+                    <p id="error-form-registro" class="estado-error oculto" role="alert"></p>
+
                     <div class="acciones-form">
                         <button type="submit" id="btn-guardar-usuario" class="btn-primario">Registrarme</button>
                         <button type="button" id="btn-cancelar-edicion" class="btn-secundario oculto">Cancelar
@@ -116,11 +182,13 @@
 
         <section id="vista-usuarios" class="vista oculto">
             <div class="subnav-vista">
+                <button type="button" class="btn-secundario" data-vista="vista-login">Iniciar sesión</button>
                 <button type="button" class="btn-secundario" data-vista="vista-registro">Registro</button>
                 <button type="button" class="btn-primario" data-vista="vista-usuarios">Usuarios</button>
             </div>
             <div class="panel-detalle">
                 <h1>Usuarios registrados</h1>
+                <p id="error-usuarios" class="estado-error oculto" role="alert"></p>
                 <div id="contenedor-usuarios" class="lista-mantenimientos"></div>
             </div>
         </section>
@@ -185,6 +253,8 @@
                         </div>
                     </div>
 
+                    <p id="error-form-contacto" class="estado-error oculto" role="alert"></p>
+
                     <div class="acciones-form">
                         <button type="submit" class="btn-primario">Enviar mensaje</button>
                     </div>
@@ -199,6 +269,7 @@
             </div>
             <div class="panel-detalle">
                 <h1>Mensajes enviados</h1>
+                <p id="error-mensajes" class="estado-error oculto" role="alert"></p>
                 <div id="contenedor-mensajes" class="lista-mantenimientos"></div>
             </div>
         </section>
