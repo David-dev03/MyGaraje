@@ -29,6 +29,7 @@ const enlacesMenu = [
     { texto: 'Acceso', vista: 'vista-login', href: '#vista-login' },
     { texto: 'Contacto', vista: 'vista-contacto', href: '#vista-contacto' }
 ];
+
 const vistaDetalle = document.querySelector('#vista-detalle');
 const tituloGaraje = document.querySelector('#titulo-garaje');
 const btnAnadirMoto = document.querySelector('.btn-anadir-moto');
@@ -78,6 +79,21 @@ const contenidoAyuda = document.querySelector('#contenido-ayuda');
 
 let idUsuarioEditando = null;
 
+function obtenerFechaHoy() {
+    const hoy = new Date();
+    const anio = hoy.getFullYear();
+    let mes = String(hoy.getMonth() + 1);
+    let dia = String(hoy.getDate());
+
+    if (mes.length < 2) {
+        mes = '0' + mes;
+    }
+    if (dia.length < 2) {
+        dia = '0' + dia;
+    }
+    return anio + '-' + mes + '-' + dia;
+}
+
 function mostrarErrorGeneral(elemento, mensaje) {
     if (!elemento) {
         return;
@@ -126,21 +142,29 @@ async function pintarUsuarios() {
     try {
         const lista = await obtenerTodos('usuarios');
         const usuarioActivo = obtenerUsuarioActivo();
-        const idActivo = usuarioActivo ? usuarioActivo.id : null;
-        renderUsuarios(lista, contenedorUsuarios, idActivo, Boolean(usuarioActivo));
-    } catch {
+        let idActivo = null;
+        let haySesion = false;
+
+        if (usuarioActivo !== null) {
+            idActivo = usuarioActivo.id;
+            haySesion = true;
+        }
+        renderUsuarios(lista, contenedorUsuarios, idActivo, haySesion);
+    } catch (error) {
+        console.error(error);
         renderEstadoError(contenedorUsuarios, 'No se pudieron cargar los usuarios. Comprueba que la API está encendida.');
     }
 }
 
 async function buscarMotoPorId(idBuscado) {
-    return obtenerPorId('motos', idBuscado);
+    const moto = await obtenerPorId('motos', idBuscado);
+    return moto;
 }
 
 async function buscarMantenimientosDeMoto(idBuscado) {
-    const parametros = new URLSearchParams();
-    parametros.set('motoId', idBuscado);
-    return obtenerTodos('mantenimientos', parametros);
+    const consulta = 'motoId=' + idBuscado;
+    const mantenimientos = await obtenerTodos('mantenimientos', consulta);
+    return mantenimientos;
 }
 
 export async function resumenPendientesMoto(id) {
@@ -153,22 +177,23 @@ export async function resumenPendientesMoto(id) {
             mensaje: 'No existe ninguna moto con el id ' + id
         };
     }
+
     const mantenimientosMoto = await buscarMantenimientosDeMoto(idNumerico);
-    const pendientes = mantenimientosMoto.filter(function(mantenimiento){
+    const pendientes = mantenimientosMoto.filter(function (mantenimiento) {
         return mantenimiento.estado === 'Pendiente';
     });
 
-    pendientes.sort(function(a, b){
-        if(a.fecha < b.fecha){
+    pendientes.sort(function (a, b) {
+        if (a.fecha < b.fecha) {
             return -1;
         }
-        if(a.fecha > b.fecha){
+        if (a.fecha > b.fecha) {
             return 1;
         }
         return 0;
     });
 
-    const titulosPendientes = pendientes.map(function(mantenimiento){
+    const titulosPendientes = pendientes.map(function (mantenimiento) {
         return mantenimiento.titulo;
     });
 
@@ -182,10 +207,14 @@ export async function resumenPendientesMoto(id) {
 }
 
 export function contarPendientesMoto(motoId, listaMantenimientos) {
-    const pendientes = listaMantenimientos.filter(function (mantenimiento) {
-        return mantenimiento.motoId === motoId && mantenimiento.estado === 'Pendiente';
-    });
-    return pendientes.length;
+    let contador = 0;
+    for (let i = 0; i < listaMantenimientos.length; i++) {
+        const m = listaMantenimientos[i];
+        if (Number(m.motoId) === Number(motoId) && m.estado === 'Pendiente') {
+            contador = contador + 1;
+        }
+    }
+    return contador;
 }
 
 function mostrarVista(idVista) {
@@ -211,12 +240,12 @@ function mostrarVista(idVista) {
 }
 
 function manejarClicNav(event) {
-    const boton = event.target.closest('[data-vista]');
-    if (!boton) {
+    const vistaDestino = event.target.getAttribute('data-vista');
+    if (!vistaDestino) {
         return;
     }
     event.preventDefault();
-    mostrarVista(boton.dataset.vista);
+    mostrarVista(vistaDestino);
 }
 
 async function mostrarDetalle(motoId) {
@@ -224,16 +253,16 @@ async function mostrarDetalle(motoId) {
     renderEstadoCarga(vistaDetalle, 'Cargando ficha de la moto...');
 
     try {
-        const [motoSeleccionada, mantenimientosAsociados] = await Promise.all([
-            buscarMotoPorId(motoId),
-            buscarMantenimientosDeMoto(motoId)
-        ]);
+        const motoSeleccionada = await buscarMotoPorId(motoId);
+        const mantenimientosAsociados = await buscarMantenimientosDeMoto(motoId);
+
         if (!motoSeleccionada) {
             renderEstadoError(vistaDetalle, 'No se encontró la moto solicitada.');
             return;
         }
         renderDetalleMoto(motoSeleccionada, mantenimientosAsociados, vistaDetalle);
-    } catch {
+    } catch (error) {
+        console.error(error);
         vistaDetalle.innerHTML =
             '<button type="button" id="btn-volver" class="btn-secundario">← Volver a Mis motos</button>' +
             '<p class="estado-error" role="alert">No se pudo cargar el detalle de la moto. Comprueba que la API está encendida.</p>';
@@ -245,12 +274,11 @@ function volverAListado() {
 }
 
 function manejarClicMotos(event) {
-    const boton = event.target.closest('.btn-ver-moto');
-    if (!boton) {
+    if (!event.target.classList.contains('btn-ver-moto')) {
         return;
     }
 
-    const motoId = Number(boton.dataset.id);
+    const motoId = Number(event.target.dataset.id);
     mostrarDetalle(motoId);
 }
 
@@ -273,6 +301,19 @@ function mostrarErrorCampo(campo, mensaje) {
     }
 }
 
+function obtenerLimitesCampo(campo) {
+    let min = null;
+    let max = null;
+
+    if (campo.minLength > 0) {
+        min = campo.minLength;
+    }
+    if (campo.maxLength > 0) {
+        max = campo.maxLength;
+    }
+    return { min: min, max: max };
+}
+
 function obtenerErrorRegistro(campo) {
     if (campo.type === 'checkbox') {
         if (campo.required && !campo.checked) {
@@ -289,9 +330,8 @@ function obtenerErrorRegistro(campo) {
     }
 
     if (campo.id === 'reg-nombre') {
-        const min = campo.minLength > 0 ? campo.minLength : null;
-        const max = campo.maxLength > 0 ? campo.maxLength : null;
-        return validarLongitud(campo.value, min, max);
+        const limites = obtenerLimitesCampo(campo);
+        return validarLongitud(campo.value, limites.min, limites.max);
     }
 
     if (campo.id === 'reg-correo') {
@@ -337,7 +377,7 @@ function limpiarFormularioRegistro() {
 
     const campos = [regNombre, regCorreo, regPassword, regRepetir, regFecha, regCondiciones];
     for (let i = 0; i < campos.length; i++) {
-        delete campos[i].dataset.tocado;
+        campos[i].removeAttribute('data-tocado');
         mostrarErrorCampo(campos[i], null);
     }
 }
@@ -350,9 +390,8 @@ function obtenerErrorLogin(campo) {
         }
     }
     if (campo.id === 'login-nombre') {
-        const min = campo.minLength > 0 ? campo.minLength : null;
-        const max = campo.maxLength > 0 ? campo.maxLength : null;
-        return validarLongitud(campo.value, min, max);
+        const limites = obtenerLimitesCampo(campo);
+        return validarLongitud(campo.value, limites.min, limites.max);
     }
     if (campo.id === 'login-correo') {
         return validarEmail(campo.value);
@@ -371,25 +410,19 @@ function limpiarFormularioLogin() {
     mostrarErrorGeneral(errorFormLogin, null);
     const campos = [loginNombre, loginCorreo];
     for (let i = 0; i < campos.length; i++) {
-        delete campos[i].dataset.tocado;
+        campos[i].removeAttribute('data-tocado');
         mostrarErrorCampo(campos[i], null);
     }
 }
 
 function manejarBlurLogin(event) {
     const campo = event.target;
-    if (!campo.name) {
-        return;
-    }
     campo.dataset.tocado = 'true';
     validarCampoLogin(campo);
 }
 
 function manejarInputLogin(event) {
     const campo = event.target;
-    if (!campo.name) {
-        return;
-    }
     if (campo.dataset.tocado === 'true') {
         validarCampoLogin(campo);
     }
@@ -415,13 +448,13 @@ async function manejarSubmitLogin(event) {
         return;
     }
 
-    const parametros = new URLSearchParams();
-    parametros.set('nombre', loginNombre.value.trim());
-    parametros.set('correo', loginCorreo.value.trim());
+    const nombre = encodeURIComponent(loginNombre.value.trim());
+    const correo = encodeURIComponent(loginCorreo.value.trim());
+    const consulta = 'nombre=' + nombre + '&correo=' + correo;
 
     btnLogin.disabled = true;
     try {
-        const encontrados = await obtenerTodos('usuarios', parametros);
+        const encontrados = await obtenerTodos('usuarios', consulta);
         if (encontrados.length === 0) {
             mostrarErrorGeneral(errorFormLogin, 'No existe ningún usuario con ese nombre y correo.');
             return;
@@ -429,9 +462,11 @@ async function manejarSubmitLogin(event) {
         guardarUsuarioActivo(encontrados[0]);
         limpiarFormularioLogin();
         actualizarInterfazSesion();
-        await Promise.all([pintarUsuarios(), pintarMensajes()]);
+        await pintarUsuarios();
+        await pintarMensajes();
         mostrarVista('vista-listado');
-    } catch {
+    } catch (error) {
+        console.error(error);
         mostrarErrorGeneral(errorFormLogin, 'No se pudo comprobar el acceso. Comprueba que la API está encendida.');
     } finally {
         btnLogin.disabled = false;
@@ -440,18 +475,12 @@ async function manejarSubmitLogin(event) {
 
 function manejarBlurRegistro(event) {
     const campo = event.target;
-    if (!campo.name) {
-        return;
-    }
     campo.dataset.tocado = 'true';
     validarCampoRegistro(campo);
 }
 
 function manejarInputRegistro(event) {
     const campo = event.target;
-    if (!campo.name) {
-        return;
-    }
     if (campo.dataset.tocado === 'true') {
         validarCampoRegistro(campo);
     }
@@ -464,9 +493,11 @@ async function manejarSubmitRegistro(event) {
     event.preventDefault();
     mostrarErrorGeneral(errorFormRegistro, null);
 
-    const campos = idUsuarioEditando !== null
-        ? [regNombre, regCorreo, regFecha, regCondiciones]
-        : [regNombre, regCorreo, regPassword, regRepetir, regFecha, regCondiciones];
+    let campos = [regNombre, regCorreo, regPassword, regRepetir, regFecha, regCondiciones];
+    if (idUsuarioEditando !== null) {
+        campos = [regNombre, regCorreo, regFecha, regCondiciones];
+    }
+
     let primerCampoConError = null;
 
     for (let i = 0; i < campos.length; i++) {
@@ -486,7 +517,7 @@ async function manejarSubmitRegistro(event) {
         nombre: regNombre.value.trim(),
         correo: regCorreo.value.trim(),
         fechaNacimiento: regFecha.value,
-        condicionesAceptadas: Boolean(regCondiciones.checked)
+        condicionesAceptadas: regCondiciones.checked
     };
 
     btnGuardarUsuario.disabled = true;
@@ -499,7 +530,8 @@ async function manejarSubmitRegistro(event) {
         limpiarFormularioRegistro();
         await pintarUsuarios();
         mostrarVista('vista-usuarios');
-    } catch {
+    } catch (error) {
+        console.error(error);
         mostrarErrorGeneral(errorFormRegistro, 'No se pudo guardar el usuario. Comprueba que la API está encendida.');
     } finally {
         btnGuardarUsuario.disabled = false;
@@ -509,9 +541,8 @@ async function manejarSubmitRegistro(event) {
 async function manejarClicUsuarios(event) {
     mostrarErrorGeneral(errorUsuarios, null);
 
-    const botonBorrar = event.target.closest('.btn-borrar-usuario');
-    if (botonBorrar) {
-        const id = Number(botonBorrar.dataset.id);
+    if (event.target.classList.contains('btn-borrar-usuario')) {
+        const id = Number(event.target.dataset.id);
         if (confirm('¿Seguro que quieres borrar este usuario?')) {
             try {
                 await borrar('usuarios', id);
@@ -521,16 +552,16 @@ async function manejarClicUsuarios(event) {
                     actualizarInterfazSesion();
                 }
                 await pintarUsuarios();
-            } catch {
+            } catch (error) {
+                console.error(error);
                 mostrarErrorGeneral(errorUsuarios, 'No se pudo borrar el usuario. Comprueba que la API está encendida.');
             }
         }
         return;
     }
 
-    const botonEditar = event.target.closest('.btn-editar-usuario');
-    if (botonEditar) {
-        const id = Number(botonEditar.dataset.id);
+    if (event.target.classList.contains('btn-editar-usuario')) {
+        const id = Number(event.target.dataset.id);
         try {
             const usuario = await obtenerPorId('usuarios', id);
             if (!usuario) {
@@ -542,7 +573,7 @@ async function manejarClicUsuarios(event) {
             regNombre.value = usuario.nombre;
             regCorreo.value = usuario.correo;
             regFecha.value = usuario.fechaNacimiento;
-            regCondiciones.checked = Boolean(usuario.condicionesAceptadas);
+            regCondiciones.checked = usuario.condicionesAceptadas;
             grupoRegPassword.classList.add('oculto');
             grupoRegRepetir.classList.add('oculto');
 
@@ -550,7 +581,8 @@ async function manejarClicUsuarios(event) {
             btnGuardarUsuario.textContent = 'Guardar cambios';
             btnCancelarEdicion.classList.remove('oculto');
             mostrarVista('vista-registro');
-        } catch {
+        } catch (error) {
+            console.error(error);
             mostrarErrorGeneral(errorUsuarios, 'No se pudo cargar el usuario para editar.');
         }
     }
@@ -600,7 +632,10 @@ function cargarContactoDesdeCookie() {
 }
 
 function actualizarContadorMensaje() {
-    const max = conMensaje.maxLength > 0 ? conMensaje.maxLength : 300;
+    let max = 300;
+    if (conMensaje.maxLength > 0) {
+        max = conMensaje.maxLength;
+    }
     contadorMensaje.textContent = conMensaje.value.length + ' / ' + max;
 }
 
@@ -617,9 +652,8 @@ function obtenerErrorContacto(campo) {
     }
 
     if (campo.id === 'con-nombre' || campo.id === 'con-mensaje') {
-        const min = campo.minLength > 0 ? campo.minLength : null;
-        const max = campo.maxLength > 0 ? campo.maxLength : null;
-        return validarLongitud(campo.value, min, max);
+        const limites = obtenerLimitesCampo(campo);
+        return validarLongitud(campo.value, limites.min, limites.max);
     }
 
     if (campo.id === 'con-correo') {
@@ -646,16 +680,13 @@ function limpiarFormularioContacto() {
 
     const campos = [conNombre, conCorreo, conTelefono, conLlamar, conMotivo, conMensaje];
     for (let i = 0; i < campos.length; i++) {
-        delete campos[i].dataset.tocado;
+        campos[i].removeAttribute('data-tocado');
         mostrarErrorCampo(campos[i], null);
     }
 }
 
 function manejarBlurContacto(event) {
     const campo = event.target;
-    if (!campo.name) {
-        return;
-    }
     campo.dataset.tocado = 'true';
     const esValido = validarCampoContacto(campo);
     if (!esValido) {
@@ -678,9 +709,6 @@ function manejarBlurContacto(event) {
 
 function manejarInputContacto(event) {
     const campo = event.target;
-    if (!campo.name) {
-        return;
-    }
 
     if (campo.id === 'con-mensaje') {
         actualizarContadorMensaje();
@@ -701,8 +729,10 @@ async function pintarMensajes() {
     renderEstadoCarga(contenedorMensajes, 'Cargando mensajes...');
     try {
         const lista = await obtenerTodos('mensajes');
-        renderMensajes(lista, contenedorMensajes, Boolean(obtenerUsuarioActivo()));
-    } catch {
+        const haySesion = obtenerUsuarioActivo() !== null;
+        renderMensajes(lista, contenedorMensajes, haySesion);
+    } catch (error) {
+        console.error(error);
         renderEstadoError(contenedorMensajes, 'No se pudieron cargar los mensajes. Comprueba que la API está encendida.');
     }
 }
@@ -731,10 +761,10 @@ async function manejarSubmitContacto(event) {
         nombre: conNombre.value.trim(),
         correo: conCorreo.value.trim(),
         telefono: conTelefono.value.trim(),
-        prefieroLlamada: Boolean(conLlamar.checked),
+        prefieroLlamada: conLlamar.checked,
         motivo: conMotivo.value,
         mensaje: conMensaje.value.trim(),
-        fecha: new Date().toISOString().slice(0, 10)
+        fecha: obtenerFechaHoy()
     };
 
     const btnEnviar = formContacto.querySelector('button[type="submit"]');
@@ -746,7 +776,8 @@ async function manejarSubmitContacto(event) {
         limpiarFormularioContacto();
         await pintarMensajes();
         mostrarVista('vista-mensajes');
-    } catch {
+    } catch (error) {
+        console.error(error);
         mostrarErrorGeneral(errorFormContacto, 'No se pudo enviar el mensaje. Comprueba que la API está encendida.');
     } finally {
         btnEnviar.disabled = false;
@@ -756,57 +787,57 @@ async function manejarSubmitContacto(event) {
 async function manejarClicMensajes(event) {
     mostrarErrorGeneral(errorMensajes, null);
 
-    const botonBorrar = event.target.closest('.btn-borrar-mensaje');
-    if (!botonBorrar) {
+    if (!event.target.classList.contains('btn-borrar-mensaje')) {
         return;
     }
 
-    const id = Number(botonBorrar.dataset.id);
+    const id = Number(event.target.dataset.id);
     if (confirm('¿Seguro que quieres borrar este mensaje?')) {
         try {
             await borrar('mensajes', id);
             await pintarMensajes();
-        } catch {
+        } catch (error) {
+            console.error(error);
             mostrarErrorGeneral(errorMensajes, 'No se pudo borrar el mensaje. Comprueba que la API está encendida.');
         }
     }
 }
 
-function construirParametrosMotos() {
-    const parametros = new URLSearchParams();
+function construirConsultaMotos() {
+    const filtros = [];
     const texto = buscadorMotos.value.trim();
     const estado = filtroEstado.value;
     const orden = ordenMotos.value;
 
     if (texto !== '') {
-        parametros.set('q', texto);
+        filtros.push('q=' + encodeURIComponent(texto));
     }
     if (estado !== '') {
-        parametros.set('estado', estado);
+        filtros.push('estado=' + encodeURIComponent(estado));
     }
     if (orden !== '') {
         const partes = orden.split('-');
-        parametros.set('_sort', partes[0]);
-        parametros.set('_order', partes[1]);
+        filtros.push('_sort=' + partes[0]);
+        filtros.push('_order=' + partes[1]);
     }
-    return parametros;
+    return filtros.join('&');
 }
 
 async function cargarMotosFiltradas() {
     renderEstadoCarga(contenedorMotos, 'Cargando motos...');
     try {
-        const parametros = construirParametrosMotos();
-        const [listaMotos, listaMantenimientos] = await Promise.all([
-            obtenerTodos('motos', parametros),
-            obtenerTodos('mantenimientos')
-        ]);
+        const consulta = construirConsultaMotos();
+        const listaMotos = await obtenerTodos('motos', consulta);
+        const listaMantenimientos = await obtenerTodos('mantenimientos');
+
         const pendientesPorMoto = {};
         for (let i = 0; i < listaMotos.length; i++) {
             const idMoto = listaMotos[i].id;
             pendientesPorMoto[idMoto] = contarPendientesMoto(idMoto, listaMantenimientos);
         }
         renderListadoMotos(listaMotos, contenedorMotos, pendientesPorMoto);
-    } catch {
+    } catch (error) {
+        console.error(error);
         renderEstadoError(contenedorMotos, 'No se pudo conectar con el servidor. Comprueba que la API está encendida.');
     }
 }
@@ -816,12 +847,11 @@ async function cargarGaraje() {
     await cargarMotosFiltradas();
 
     try {
-        const [listaMotos, listaMantenimientos] = await Promise.all([
-            obtenerTodos('motos'),
-            obtenerTodos('mantenimientos')
-        ]);
+        const listaMotos = await obtenerTodos('motos');
+        const listaMantenimientos = await obtenerTodos('mantenimientos');
         renderAlertas(listaMantenimientos, listaMotos, contenedorAlertas);
-    } catch {
+    } catch (error) {
+        console.error(error);
         renderEstadoError(contenedorAlertas, 'No se pudieron cargar las alertas.');
     }
 }
@@ -834,13 +864,37 @@ async function cargarAyuda() {
     try {
         const respuesta = await fetch('./ayuda.txt');
         if (!respuesta.ok) {
-            throw new Error(`Error ${respuesta.status} al cargar ayuda.txt`);
+            throw new Error('Error ' + respuesta.status + ' al cargar ayuda.txt');
         }
         const texto = await respuesta.text();
         renderTextoAyuda(texto, contenidoAyuda);
-    } catch {
+    } catch (error) {
+        console.error(error);
         renderEstadoError(contenidoAyuda, 'No se pudo cargar el archivo de ayuda.');
     }
+}
+
+function registrarEventosFormularios() {
+    const camposLogin = [loginNombre, loginCorreo];
+    for (let i = 0; i < camposLogin.length; i++) {
+        camposLogin[i].addEventListener('blur', manejarBlurLogin);
+        camposLogin[i].addEventListener('input', manejarInputLogin);
+    }
+    formLogin.addEventListener('submit', manejarSubmitLogin);
+
+    const camposRegistro = [regNombre, regCorreo, regPassword, regRepetir, regFecha, regCondiciones];
+    for (let i = 0; i < camposRegistro.length; i++) {
+        camposRegistro[i].addEventListener('blur', manejarBlurRegistro);
+        camposRegistro[i].addEventListener('input', manejarInputRegistro);
+    }
+    formRegistro.addEventListener('submit', manejarSubmitRegistro);
+
+    const camposContacto = [conNombre, conCorreo, conTelefono, conLlamar, conMotivo, conMensaje];
+    for (let i = 0; i < camposContacto.length; i++) {
+        camposContacto[i].addEventListener('blur', manejarBlurContacto);
+        camposContacto[i].addEventListener('input', manejarInputContacto);
+    }
+    formContacto.addEventListener('submit', manejarSubmitContacto);
 }
 
 async function iniciarApp() {
@@ -856,7 +910,8 @@ async function iniciarApp() {
         if (event.target.id === 'btn-cerrar-sesion') {
             cerrarSesion();
             actualizarInterfazSesion();
-            await Promise.all([pintarUsuarios(), pintarMensajes()]);
+            await pintarUsuarios();
+            await pintarMensajes();
         }
     });
 
@@ -870,29 +925,16 @@ async function iniciarApp() {
 
     cargarContactoDesdeCookie();
     actualizarContadorMensaje();
+    registrarEventosFormularios();
 
-    formLogin.addEventListener('blur', manejarBlurLogin, true);
-    formLogin.addEventListener('input', manejarInputLogin);
-    formLogin.addEventListener('submit', manejarSubmitLogin);
-
-    formRegistro.addEventListener('blur', manejarBlurRegistro, true);
-    formRegistro.addEventListener('input', manejarInputRegistro);
-    formRegistro.addEventListener('change', manejarInputRegistro);
-    formRegistro.addEventListener('submit', manejarSubmitRegistro);
     btnCancelarEdicion.addEventListener('click', limpiarFormularioRegistro);
     contenedorUsuarios.addEventListener('click', manejarClicUsuarios);
-
-    formContacto.addEventListener('blur', manejarBlurContacto, true);
-    formContacto.addEventListener('input', manejarInputContacto);
-    formContacto.addEventListener('submit', manejarSubmitContacto);
     contenedorMensajes.addEventListener('click', manejarClicMensajes);
 
-    await Promise.all([
-        cargarGaraje(),
-        pintarUsuarios(),
-        pintarMensajes(),
-        cargarAyuda()
-    ]);
+    await cargarGaraje();
+    await pintarUsuarios();
+    await pintarMensajes();
+    await cargarAyuda();
 }
 
 iniciarApp();

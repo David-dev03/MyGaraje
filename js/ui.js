@@ -1,301 +1,294 @@
 function obtenerClaseEstado(estado) {
-  if (estado === 'Al día' || estado === 'Completado') {
-    return 'badge-ok';
-  }
-  if (estado === 'Revisión próxima' || estado === 'Pendiente') {
-    return 'badge-aviso';
-  }
-  return 'badge-urgente';
+    if (estado === 'Al día' || estado === 'Completado') {
+        return 'badge-ok';
+    }
+    if (estado === 'Revisión próxima' || estado === 'Pendiente') {
+        return 'badge-aviso';
+    }
+    return 'badge-urgente';
 }
 
 export function formatearNombreMoto(moto) {
-  if (!moto) {
-    return 'Moto';
-  }
-  return moto.marca + ' ' + moto.modelo;
+    if (!moto) {
+        return 'Moto';
+    }
+    return moto.marca + ' ' + moto.modelo;
 }
 
 export function renderListadoMotos(listaMotos, contenedor, pendientesPorMoto) {
-  if (listaMotos.length === 0) {
-    contenedor.innerHTML = '<p class="estado-vacio">No hay motos que mostrar.</p>';
-    return;
-  }
-
-  let html = '';
-
-  for (let i = 0; i < listaMotos.length; i++) {
-    const moto = listaMotos[i];
-    const claseEstado = obtenerClaseEstado(moto.estado);
-    const nombreVisible = formatearNombreMoto(moto);
-    let totalPendientes = 0;
-    if (pendientesPorMoto && pendientesPorMoto[moto.id] !== undefined) {
-      totalPendientes = pendientesPorMoto[moto.id];
+    if (listaMotos.length === 0) {
+        contenedor.innerHTML = '<p class="estado-vacio">No hay motos que mostrar.</p>';
+        return;
     }
 
-    html += `
-      <article class="tarjeta-moto">
-        <div class="tarjeta-img-placeholder">
-          <span>${nombreVisible}</span>
-        </div>
-        <div class="tarjeta-info">
-          <h2>${nombreVisible}</h2>
-          <p class="tarjeta-subtitulo">${moto.kmActuales.toLocaleString('es-ES')} km · Año ${moto.anio}</p>
-          <p class="tarjeta-pendientes">Mantenimientos pendientes: ${totalPendientes}</p>
-          <span class="badge-estado ${claseEstado}">${moto.estado}</span>
-        </div>
-        <button type="button" class="btn-primario btn-ancho btn-ver-moto" data-id="${moto.id}">
-          Ver mantenimientos
-        </button>
-      </article>
-    `;
-  }
+    let html = '';
 
-  contenedor.innerHTML = html;
+    for (let i = 0; i < listaMotos.length; i++) {
+        const moto = listaMotos[i];
+        const claseEstado = obtenerClaseEstado(moto.estado);
+        const nombreVisible = formatearNombreMoto(moto);
+        let totalPendientes = 0;
+
+        if (pendientesPorMoto && pendientesPorMoto[moto.id] !== undefined) {
+            totalPendientes = pendientesPorMoto[moto.id];
+        }
+
+        html += '<article class="tarjeta-moto">';
+        html += '  <div class="tarjeta-img-placeholder">';
+        html += '    <span>' + nombreVisible + '</span>';
+        html += '  </div>';
+        html += '  <div class="tarjeta-info">';
+        html += '    <h2>' + nombreVisible + '</h2>';
+        html += '    <p class="tarjeta-subtitulo">' + moto.kmActuales + ' km · Año ' + moto.anio + '</p>';
+        html += '    <p class="tarjeta-pendientes">Mantenimientos pendientes: ' + totalPendientes + '</p>';
+        html += '    <span class="badge-estado ' + claseEstado + '">' + moto.estado + '</span>';
+        html += '  </div>';
+        html += '  <button type="button" class="btn-primario btn-ancho btn-ver-moto" data-id="' + moto.id + '">';
+        html += '    Ver mantenimientos';
+        html += '  </button>';
+        html += '</article>';
+    }
+
+    contenedor.innerHTML = html;
 }
 
 export function renderAlertas(listaMantenimientos, listaMotos, contenedor) {
-  let html = '';
+    let html = '';
 
-  for (let i = 0; i < listaMantenimientos.length; i++) {
-    const alerta = listaMantenimientos[i];
+    for (let i = 0; i < listaMantenimientos.length; i++) {
+        const alerta = listaMantenimientos[i];
 
-    if (alerta.estado === 'Pendiente') {
-      const motoEncontrada = listaMotos.find(function (m) {
-        return m.id === Number(alerta.motoId);
-      });
+        if (alerta.estado === 'Pendiente') {
+            let motoEncontrada = null;
+            for (let j = 0; j < listaMotos.length; j++) {
+                if (Number(listaMotos[j].id) === Number(alerta.motoId)) {
+                    motoEncontrada = listaMotos[j];
+                }
+            }
 
-      let nombreMoto;
-      if (motoEncontrada) {
-        nombreMoto = formatearNombreMoto(motoEncontrada);
-      } else {
-        nombreMoto = 'Moto no encontrada (ID ' + alerta.motoId + ')';
-      }
+            let nombreMoto = 'Moto no encontrada (ID ' + alerta.motoId + ')';
+            if (motoEncontrada) {
+                nombreMoto = formatearNombreMoto(motoEncontrada);
+            }
 
-      html += `
-        <div class="item-alerta">
-          <span><strong>${nombreMoto}:</strong> ${alerta.titulo} (${alerta.km.toLocaleString('es-ES')} km)</span>
-          <span class="badge-estado badge-aviso">${alerta.modalidad}</span>
-        </div>
-      `;
+            html += '<div class="item-alerta">';
+            html += '  <span><strong>' + nombreMoto + ':</strong> ' + alerta.titulo + ' (' + alerta.km + ' km)</span>';
+            html += '  <span class="badge-estado badge-aviso">' + alerta.modalidad + '</span>';
+            html += '</div>';
+        }
     }
-  }
 
-  if (html === '') {
-    contenedor.innerHTML = '<p>No tienes alertas pendientes ahora mismo.</p>';
-  } else {
-    contenedor.innerHTML = html;
-  }
+    if (html === '') {
+        contenedor.innerHTML = '<p>No tienes alertas pendientes ahora mismo.</p>';
+    } else {
+        contenedor.innerHTML = html;
+    }
 }
 
 export function renderDetalleMoto(moto, mantenimientosMoto, contenedor) {
-  let htmlMantenimientos = '';
-  const nombreVisible = formatearNombreMoto(moto);
+    let htmlMantenimientos = '';
+    const nombreVisible = formatearNombreMoto(moto);
 
-  if (mantenimientosMoto.length === 0) {
-    htmlMantenimientos = '<p>Esta moto aún no tiene mantenimientos registrados.</p>';
-  } else {
-    for (let i = 0; i < mantenimientosMoto.length; i++) {
-      const m = mantenimientosMoto[i];
-      const claseEstado = obtenerClaseEstado(m.estado);
+    if (mantenimientosMoto.length === 0) {
+        htmlMantenimientos = '<p>Esta moto aún no tiene mantenimientos registrados.</p>';
+    } else {
+        for (let i = 0; i < mantenimientosMoto.length; i++) {
+            const m = mantenimientosMoto[i];
+            const claseEstado = obtenerClaseEstado(m.estado);
 
-      htmlMantenimientos += `
-        <article class="item-mantenimiento">
-          <div class="mantenimiento-cabecera">
-            <h3>${m.titulo}</h3>
-            <span class="badge-estado ${claseEstado}">${m.estado}</span>
-          </div>
-          <div class="mantenimiento-datos">
-            <div class="dato-caja">
-              <span class="dato-etiqueta">Fecha</span>
-              <span class="dato-valor">${m.fecha}</span>
-            </div>
-            <div class="dato-caja">
-              <span class="dato-etiqueta">Kilómetros</span>
-              <span class="dato-valor">${m.km.toLocaleString('es-ES')} km</span>
-            </div>
-            <div class="dato-caja">
-              <span class="dato-etiqueta">Modalidad</span>
-              <span class="dato-valor">${m.modalidad}</span>
-            </div>
-            <div class="dato-caja">
-              <span class="dato-etiqueta">Coste</span>
-              <span class="dato-valor">${m.coste} €</span>
-            </div>
-          </div>
-          <p class="mantenimiento-notas">${m.notas}</p>
-        </article>
-      `;
+            htmlMantenimientos += '<article class="item-mantenimiento">';
+            htmlMantenimientos += '  <div class="mantenimiento-cabecera">';
+            htmlMantenimientos += '    <h3>' + m.titulo + '</h3>';
+            htmlMantenimientos += '    <span class="badge-estado ' + claseEstado + '">' + m.estado + '</span>';
+            htmlMantenimientos += '  </div>';
+            htmlMantenimientos += '  <div class="mantenimiento-datos">';
+            htmlMantenimientos += '    <div class="dato-caja">';
+            htmlMantenimientos += '      <span class="dato-etiqueta">Fecha</span>';
+            htmlMantenimientos += '      <span class="dato-valor">' + m.fecha + '</span>';
+            htmlMantenimientos += '    </div>';
+            htmlMantenimientos += '    <div class="dato-caja">';
+            htmlMantenimientos += '      <span class="dato-etiqueta">Kilómetros</span>';
+            htmlMantenimientos += '      <span class="dato-valor">' + m.km + ' km</span>';
+            htmlMantenimientos += '    </div>';
+            htmlMantenimientos += '    <div class="dato-caja">';
+            htmlMantenimientos += '      <span class="dato-etiqueta">Modalidad</span>';
+            htmlMantenimientos += '      <span class="dato-valor">' + m.modalidad + '</span>';
+            htmlMantenimientos += '    </div>';
+            htmlMantenimientos += '    <div class="dato-caja">';
+            htmlMantenimientos += '      <span class="dato-etiqueta">Coste</span>';
+            htmlMantenimientos += '      <span class="dato-valor">' + m.coste + ' €</span>';
+            htmlMantenimientos += '    </div>';
+            htmlMantenimientos += '  </div>';
+            htmlMantenimientos += '  <p class="mantenimiento-notas">' + m.notas + '</p>';
+            htmlMantenimientos += '</article>';
+        }
     }
-  }
 
-  contenedor.innerHTML = `
-    <button type="button" id="btn-volver" class="btn-secundario">← Volver a Mis motos</button>
-    <div class="panel-detalle">
-      <div class="detalle-cabecera">
-        <div class="detalle-img-placeholder">
-          <span>${nombreVisible}</span>
-        </div>
-        <div class="detalle-datos">
-          <h1>${nombreVisible} (${moto.anio})</h1>
-          <span class="badge-estado ${obtenerClaseEstado(moto.estado)}">${moto.estado}</span>
-          <p><strong>Matrícula:</strong> ${moto.matricula}</p>
-          <p><strong>Kilómetros actuales:</strong> ${moto.kmActuales.toLocaleString('es-ES')} km</p>
-          <p><strong>Aceite recomendado:</strong> ${moto.aceiteRecomendado}</p>
-          <p><strong>Tipo de seguimiento:</strong> ${moto.seguimiento}</p>
-        </div>
-      </div>
+    let html = '';
+    html += '<button type="button" id="btn-volver" class="btn-secundario">← Volver a Mis motos</button>';
+    html += '<div class="panel-detalle">';
+    html += '  <div class="detalle-cabecera">';
+    html += '    <div class="detalle-img-placeholder">';
+    html += '      <span>' + nombreVisible + '</span>';
+    html += '    </div>';
+    html += '    <div class="detalle-datos">';
+    html += '      <h1>' + nombreVisible + ' (' + moto.anio + ')</h1>';
+    html += '      <span class="badge-estado ' + obtenerClaseEstado(moto.estado) + '">' + moto.estado + '</span>';
+    html += '      <p><strong>Matrícula:</strong> ' + moto.matricula + '</p>';
+    html += '      <p><strong>Kilómetros actuales:</strong> ' + moto.kmActuales + ' km</p>';
+    html += '      <p><strong>Aceite recomendado:</strong> ' + moto.aceiteRecomendado + '</p>';
+    html += '      <p><strong>Tipo de seguimiento:</strong> ' + moto.seguimiento + '</p>';
+    html += '    </div>';
+    html += '  </div>';
+    html += '  <div class="lista-mantenimientos">';
+    html += '    <h2>Historial y revisiones pendientes</h2>';
+    html += htmlMantenimientos;
+    html += '  </div>';
+    html += '</div>';
 
-      <div class="lista-mantenimientos">
-        <h2>Historial y revisiones pendientes</h2>
-        ${htmlMantenimientos}
-      </div>
-    </div>
-  `;
+    contenedor.innerHTML = html;
 }
 
 export function renderUsuarios(listaUsuarios, contenedor, idUsuarioActivo, haySesion) {
-  if (listaUsuarios.length === 0) {
-    contenedor.innerHTML = '<p class="estado-vacio">No hay usuarios registrados todavía.</p>';
-    return;
-  }
-
-  let html = '';
-  for (let i = 0; i < listaUsuarios.length; i++) {
-    const u = listaUsuarios[i];
-    const esActivo = u.id === idUsuarioActivo;
-    let etiquetaActivo = '';
-    if (esActivo) {
-      etiquetaActivo = '<span class="badge-estado badge-ok">Sesión activa</span>';
+    if (listaUsuarios.length === 0) {
+        contenedor.innerHTML = '<p class="estado-vacio">No hay usuarios registrados todavía.</p>';
+        return;
     }
 
-    let botonBorrar = '';
-    if (haySesion) {
-      botonBorrar = `<button type="button" class="btn-secundario btn-borrar-usuario" data-id="${u.id}">Borrar</button>`;
+    let html = '';
+    for (let i = 0; i < listaUsuarios.length; i++) {
+        const u = listaUsuarios[i];
+        let etiquetaActivo = '';
+        if (u.id === idUsuarioActivo) {
+            etiquetaActivo = '<span class="badge-estado badge-ok">Sesión activa</span>';
+        }
+
+        let botonBorrar = '';
+        if (haySesion) {
+            botonBorrar = '<button type="button" class="btn-secundario btn-borrar-usuario" data-id="' + u.id + '">Borrar</button>';
+        }
+
+        html += '<article class="item-mantenimiento">';
+        html += '  <div class="mantenimiento-cabecera">';
+        html += '    <h3>' + u.nombre + ' ' + etiquetaActivo + '</h3>';
+        html += '    <div class="acciones-tarjeta">';
+        html += '      <button type="button" class="btn-secundario btn-editar-usuario" data-id="' + u.id + '">Editar</button>';
+        html += botonBorrar;
+        html += '    </div>';
+        html += '  </div>';
+        html += '  <p><strong>Correo:</strong> ' + u.correo + '</p>';
+        html += '  <p><strong>Fecha de nacimiento:</strong> ' + u.fechaNacimiento + '</p>';
+        html += '</article>';
     }
 
-    html += `
-      <article class="item-mantenimiento">
-        <div class="mantenimiento-cabecera">
-          <h3>${u.nombre} ${etiquetaActivo}</h3>
-          <div class="acciones-tarjeta">
-            <button type="button" class="btn-secundario btn-editar-usuario" data-id="${u.id}">Editar</button>
-            ${botonBorrar}
-          </div>
-        </div>
-        <p><strong>Correo:</strong> ${u.correo}</p>
-        <p><strong>Fecha de nacimiento:</strong> ${u.fechaNacimiento}</p>
-      </article>
-    `;
-  }
-
-  contenedor.innerHTML = html;
+    contenedor.innerHTML = html;
 }
 
 export function renderMensajes(listaMensajes, contenedor, haySesion) {
-  if (listaMensajes.length === 0) {
-    contenedor.innerHTML = '<p class="estado-vacio">Todavía no has enviado ningún mensaje.</p>';
-    return;
-  }
-
-  let html = '';
-  for (let i = 0; i < listaMensajes.length; i++) {
-    const m = listaMensajes[i];
-    let textoTelefono = 'No indicado';
-    if (m.telefono !== '') {
-      textoTelefono = m.telefono;
+    if (listaMensajes.length === 0) {
+        contenedor.innerHTML = '<p class="estado-vacio">Todavía no has enviado ningún mensaje.</p>';
+        return;
     }
 
-    let etiquetaLlamada = '';
-    if (m.prefieroLlamada) {
-      etiquetaLlamada = '<span class="badge-estado badge-aviso">Prefiere llamada</span>';
+    let html = '';
+    for (let i = 0; i < listaMensajes.length; i++) {
+        const m = listaMensajes[i];
+        let textoTelefono = 'No indicado';
+        if (m.telefono !== '') {
+            textoTelefono = m.telefono;
+        }
+
+        let etiquetaLlamada = '';
+        if (m.prefieroLlamada) {
+            etiquetaLlamada = '<span class="badge-estado badge-aviso">Prefiere llamada</span>';
+        }
+
+        let botonBorrar = '';
+        if (haySesion) {
+            botonBorrar = '<button type="button" class="btn-secundario btn-borrar-mensaje" data-id="' + m.id + '">Borrar</button>';
+        }
+
+        html += '<article class="item-mantenimiento">';
+        html += '  <div class="mantenimiento-cabecera">';
+        html += '    <h3>' + m.motivo + ' ' + etiquetaLlamada + '</h3>';
+        html += botonBorrar;
+        html += '  </div>';
+        html += '  <p><strong>De:</strong> ' + m.nombre + ' (' + m.correo + ')</p>';
+        html += '  <p><strong>Teléfono:</strong> ' + textoTelefono + ' · <strong>Fecha:</strong> ' + m.fecha + '</p>';
+        html += '  <p class="mantenimiento-notas">' + m.mensaje + '</p>';
+        html += '</article>';
     }
 
-    let botonBorrar = '';
-    if (haySesion) {
-      botonBorrar = `<button type="button" class="btn-secundario btn-borrar-mensaje" data-id="${m.id}">Borrar</button>`;
-    }
-
-    html += `
-      <article class="item-mantenimiento">
-        <div class="mantenimiento-cabecera">
-          <h3>${m.motivo} ${etiquetaLlamada}</h3>
-          ${botonBorrar}
-        </div>
-        <p><strong>De:</strong> ${m.nombre} (${m.correo})</p>
-        <p><strong>Teléfono:</strong> ${textoTelefono} · <strong>Fecha:</strong> ${m.fecha}</p>
-        <p class="mantenimiento-notas">${m.mensaje}</p>
-      </article>
-    `;
-  }
-
-  contenedor.innerHTML = html;
+    contenedor.innerHTML = html;
 }
 
 export function renderMenu(listaEnlaces, contenedor, vistaActiva) {
-  contenedor.innerHTML = '';
-  const enlacesCreados = [];
+    contenedor.innerHTML = '';
+    const enlacesCreados = [];
 
-  for (let i = 0; i < listaEnlaces.length; i++) {
-    const item = listaEnlaces[i];
-    const li = document.createElement('li');
-    const enlace = document.createElement('a');
+    for (let i = 0; i < listaEnlaces.length; i++) {
+        const item = listaEnlaces[i];
+        const li = document.createElement('li');
+        const enlace = document.createElement('a');
 
-    enlace.href = item.href;
-    enlace.textContent = item.texto;
-    enlace.setAttribute('data-vista', item.vista);
+        enlace.href = item.href;
+        enlace.textContent = item.texto;
+        enlace.setAttribute('data-vista', item.vista);
 
-    if (item.vista === vistaActiva) {
-      enlace.className = 'activo';
+        if (item.vista === vistaActiva) {
+            enlace.className = 'activo';
+        }
+
+        li.appendChild(enlace);
+        contenedor.appendChild(li);
+        enlacesCreados.push(enlace);
     }
 
-    li.appendChild(enlace);
-    contenedor.appendChild(li);
-    enlacesCreados.push(enlace);
-  }
-
-  return enlacesCreados;
+    return enlacesCreados;
 }
 
 export function resaltarEnlaceActivo(contenedor, vistaActiva) {
-  const enlaces = contenedor.querySelectorAll('a');
-  let enlaceMarcado = null;
+    const enlaces = contenedor.querySelectorAll('a');
+    let enlaceMarcado = null;
 
-  for (let i = 0; i < enlaces.length; i++) {
-    enlaces[i].classList.remove('activo');
-    if (enlaces[i].dataset.vista === vistaActiva) {
-      enlaces[i].classList.add('activo');
-      enlaceMarcado = enlaces[i];
+    for (let i = 0; i < enlaces.length; i++) {
+        enlaces[i].classList.remove('activo');
+        if (enlaces[i].dataset.vista === vistaActiva) {
+            enlaces[i].classList.add('activo');
+            enlaceMarcado = enlaces[i];
+        }
     }
-  }
 
-  return enlaceMarcado;
+    return enlaceMarcado;
 }
 
-export function renderEstadoCarga(contenedor, texto = 'Cargando...') {
-  contenedor.innerHTML = `<p class="estado-carga">${texto}</p>`;
+export function renderEstadoCarga(contenedor, texto) {
+    let mensaje = texto;
+    if (!mensaje) {
+        mensaje = 'Cargando...';
+    }
+    contenedor.innerHTML = '<p class="estado-carga">' + mensaje + '</p>';
 }
 
 export function renderEstadoError(contenedor, mensaje) {
-  contenedor.innerHTML = `<p class="estado-error" role="alert">${mensaje}</p>`;
+    contenedor.innerHTML = '<p class="estado-error" role="alert">' + mensaje + '</p>';
 }
 
 export function renderTextoAyuda(texto, contenedor) {
-  const pre = document.createElement('pre');
-  pre.className = 'texto-ayuda';
-  pre.textContent = texto;
-  contenedor.innerHTML = '';
-  contenedor.appendChild(pre);
+    const pre = document.createElement('pre');
+    pre.className = 'texto-ayuda';
+    pre.textContent = texto;
+    contenedor.innerHTML = '';
+    contenedor.appendChild(pre);
 }
 
 export function renderEstadoSesion(usuario, contenedor) {
-  if (usuario) {
-    contenedor.innerHTML = `
-      <span>Hola, <strong>${usuario.nombre}</strong></span>
-      <button type="button" id="btn-cerrar-sesion" class="btn-secundario">Cerrar sesión</button>
-    `;
-  } else {
-    contenedor.innerHTML = `
-      <button type="button" class="btn-secundario" data-vista="vista-login">Iniciar sesión</button>
-    `;
-  }
+    if (usuario) {
+        let html = '';
+        html += '<span>Hola, <strong>' + usuario.nombre + '</strong></span>';
+        html += '<button type="button" id="btn-cerrar-sesion" class="btn-secundario">Cerrar sesión</button>';
+        contenedor.innerHTML = html;
+    } else {
+        contenedor.innerHTML = '<button type="button" class="btn-secundario" data-vista="vista-login">Iniciar sesión</button>';
+    }
 }

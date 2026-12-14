@@ -1,25 +1,25 @@
-export function validarObligatorio(valor){
-    if(valor.trim() === ''){
+export function validarObligatorio(valor) {
+    if (valor.trim() === '') {
         return 'Este campo es obligatorio';
-    }else{
-        return null;
     }
+    return null;
 }
 
-export function validarLongitud(valor, min, max){
+export function validarLongitud(valor, min, max) {
     const largo = valor.trim().length;
-    if(min && largo < min){
-        return 'Debe tener al menos ' + min + ' caracteres'
-    }else if(max && largo > max){
-        return 'No puede superar los ' + max + ' caracteres'
-    }else{
-        return null
+    if (min && largo < min) {
+        return 'Debe tener al menos ' + min + ' caracteres';
     }
+    if (max && largo > max) {
+        return 'No puede superar los ' + max + ' caracteres';
+    }
+    return null;
 }
 
 export function validarEmail(valor) {
-    const regex = /^[^\s@.]+(\.[^\s@.]+)*@([^\s@.]+\.)+[^\s@.]{2,}$/;
-    if (!regex.test(valor.trim())) {
+    const texto = valor.trim();
+    const regex = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+    if (!regex.test(texto)) {
         return 'Introduce un correo electrónico válido';
     }
     return null;
@@ -60,7 +60,7 @@ export function validarFechaNacimiento(valor, edadMinima) {
     let edad = hoy.getFullYear() - fecha.getFullYear();
     const mes = hoy.getMonth() - fecha.getMonth();
     if (mes < 0 || (mes === 0 && hoy.getDate() < fecha.getDate())) {
-        edad--;
+        edad = edad - 1;
     }
 
     if (edad < edadMinima) {

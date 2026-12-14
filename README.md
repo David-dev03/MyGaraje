@@ -105,15 +105,16 @@ Priorizado de lo imprescindible a las mejoras futuras:
 
 ```js
 export async function crear(coleccion, dato) {
-    const respuesta = await fetch(`${URL_API}/${coleccion}`, {
+    const respuesta = await fetch(URL_API + '/' + coleccion, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(dato),
+        body: JSON.stringify(dato)
     });
     if (!respuesta.ok) {
-        throw new Error(`Error ${respuesta.status} al crear en ${coleccion}`);
+        throw new Error('Error ' + respuesta.status + ' al crear en ' + coleccion);
     }
-    return respuesta.json();
+    const datos = await respuesta.json();
+    return datos;
 }
 ```
 
@@ -125,5 +126,5 @@ export async function crear(coleccion, dato) {
 
 ### Petición real de la app frente al fichero de texto
 
-- **Petición de búsqueda/filtro a la API:** Al buscar `"Yamaha"`, filtrar por `"Alerta urgente"` y ordenar por kilómetros descendentes, se hace un `GET` a `http://localhost:3000/motos?q=Yamaha&estado=Alerta+urgente&_sort=kmActuales&_order=desc`. Los criterios van en la **URL** (con `URLSearchParams`), el **cuerpo** va vacío porque es un `GET`, y la respuesta llega en **JSON** (leída con `respuesta.json()`). En cambio, al guardar un usuario o mensaje con `POST`, el cuerpo sí lleva los datos en JSON (`JSON.stringify(dato)`) con la cabecera `Content-Type: application/json`.
+- **Petición de búsqueda/filtro a la API:** Al buscar `"Yamaha"`, filtrar por `"Alerta urgente"` y ordenar por kilómetros descendentes, se hace un `GET` a `http://localhost:3000/motos?q=Yamaha&estado=Alerta%20urgente&_sort=kmActuales&_order=desc`. Los criterios van en la **URL** (codificados con `encodeURIComponent`), el **cuerpo** va vacío porque es un `GET`, y la respuesta llega en **JSON** (leída con `respuesta.json()`). En cambio, al guardar un usuario o mensaje con `POST`, el cuerpo sí lleva los datos en JSON (`JSON.stringify(dato)`) con la cabecera `Content-Type: application/json`.
 - **Petición del fichero de texto (`ayuda.txt`):** Se hace un `GET` a `./ayuda.txt`, sin parámetros ni cuerpo, y como no es JSON sino texto plano, se lee con `respuesta.text()` para pintarlo en la sección **Guía**.
