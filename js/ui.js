@@ -241,6 +241,30 @@ export function renderMensajes(listaMensajes, contenedor, haySesion) {
     contenedor.innerHTML = html;
 }
 
+export function renderTalleres(listaTalleres, contenedor) {
+    if (listaTalleres.length === 0) {
+        contenedor.innerHTML = '<p class="estado-vacio">No hay talleres para esa zona.</p>';
+        return;
+    }
+
+    let html = '';
+
+    for (let i = 0; i < listaTalleres.length; i++) {
+        const taller = listaTalleres[i];
+
+        html += '<article class="tarjeta-taller">';
+        html += '  <h2>' + taller.nombre + '</h2>';
+        html += '  <p><strong>Zona:</strong> ' + taller.zona + '</p>';
+        html += '  <p><strong>Dirección:</strong> ' + taller.direccion + '</p>';
+        html += '  <p><strong>Teléfono:</strong> ' + taller.telefono + '</p>';
+        html += '  <p><strong>Especialidad:</strong> ' + taller.especialidad + '</p>';
+        html += '  <a class="btn-primario btn-ancho" href="' + taller.mapaUrl + '" target="_blank" rel="noopener noreferrer">Cómo llegar</a>';
+        html += '</article>';
+    }
+
+    contenedor.innerHTML = html;
+}
+
 export function renderMenu(listaEnlaces, contenedor, vistaActiva) {
     contenedor.innerHTML = '';
     const enlacesCreados = [];

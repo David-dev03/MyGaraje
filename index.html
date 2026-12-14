@@ -206,10 +206,26 @@
             </div>
         </section>
 
-        <section id="vista-talleres" class="vista oculto en-construccion">
-            <h1>Mapa de talleres cercanos</h1>
-            <p>Sección en construcción. Aquí aparecerán los talleres mecánicos recomendados.</p>
-            <button type="button" class="btn-primario" data-ruta="#/garaje">Volver al Garaje</button>
+        <section id="vista-talleres" class="vista oculto">
+            <div class="layout-garaje">
+                <h1 class="titulo-garaje">Talleres cercanos</h1>
+
+                <div class="barra-filtros barra-filtros-simple">
+                    <div class="campo-form">
+                        <label for="filtro-zona-talleres">Zona</label>
+                        <select id="filtro-zona-talleres">
+                            <option value="">Todas las zonas</option>
+                            <option value="Cádiz Centro">Cádiz Centro</option>
+                            <option value="Zona Franca">Zona Franca</option>
+                            <option value="San Fernando">San Fernando</option>
+                            <option value="El Puerto">El Puerto</option>
+                            <option value="Chiclana">Chiclana</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div id="contenedor-talleres" class="grid-talleres"></div>
+            </div>
         </section>
 
         <section id="vista-guia" class="vista oculto">

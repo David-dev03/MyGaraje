@@ -265,5 +265,52 @@
       "id": 1
     }
   ],
-  "mensajes": []
+  "mensajes": [],
+  "talleres": [
+    {
+      "id": 1,
+      "nombre": "Motos Bahía Cádiz",
+      "zona": "Cádiz Centro",
+      "direccion": "Avenida de Andalucía, 45, 11008 Cádiz",
+      "telefono": "956212345",
+      "especialidad": "Mecánica general y neumáticos",
+      "mapaUrl": "https://www.google.com/maps/search/?api=1&query=Avenida+de+Andalucia+45+11008+Cadiz"
+    },
+    {
+      "id": 2,
+      "nombre": "Taller Moto Puerto",
+      "zona": "El Puerto",
+      "direccion": "Calle Virgen del Carmen, 12, 11500 El Puerto de Santa María",
+      "telefono": "956856210",
+      "especialidad": "Revisiones y mantenimiento preventivo",
+      "mapaUrl": "https://www.google.com/maps/search/?api=1&query=Calle+Virgen+del+Carmen+12+11500+El+Puerto+de+Santa+Maria"
+    },
+    {
+      "id": 3,
+      "nombre": "Cádiz Moto Service",
+      "zona": "Zona Franca",
+      "direccion": "Polígono Industrial Zona Franca, Calle F, 11011 Cádiz",
+      "telefono": "956401122",
+      "especialidad": "Diagnosis electrónica y OBD",
+      "mapaUrl": "https://www.google.com/maps/search/?api=1&query=Poligono+Industrial+Zona+Franca+Calle+F+11011+Cadiz"
+    },
+    {
+      "id": 4,
+      "nombre": "Isla Motor Bikes",
+      "zona": "San Fernando",
+      "direccion": "Calle Real, 98, 11100 San Fernando",
+      "telefono": "956881934",
+      "especialidad": "Frenos, cadena y puesta a punto",
+      "mapaUrl": "https://www.google.com/maps/search/?api=1&query=Calle+Real+98+11100+San+Fernando+Cadiz"
+    },
+    {
+      "id": 5,
+      "nombre": "Taller El Muelle",
+      "zona": "Cádiz Centro",
+      "direccion": "Paseo de Canalejas, 3, 11004 Cádiz",
+      "telefono": "956229870",
+      "especialidad": "Neumáticos y cambios de aceite",
+      "mapaUrl": "https://www.google.com/maps/search/?api=1&query=Paseo+de+Canalejas+3+11004+Cadiz"
+    }
+  ]
 }

@@ -22,7 +22,8 @@ import {
     renderEstadoCarga,
     renderEstadoError,
     renderTextoAyuda,
-    renderEstadoSesion
+    renderEstadoSesion,
+    renderTalleres
 } from './ui.js';
 import { Router } from './router.js';
 
@@ -80,6 +81,9 @@ const errorFormContacto = document.querySelector('#error-form-contacto');
 const avisoFormContacto = document.querySelector('#aviso-form-contacto');
 const errorMensajes = document.querySelector('#error-mensajes');
 const contenidoAyuda = document.querySelector('#contenido-ayuda');
+
+const filtroZonaTalleres = document.querySelector('#filtro-zona-talleres');
+const contenedorTalleres = document.querySelector('#contenedor-talleres');
 
 const formMoto = document.querySelector('#form-moto');
 const tituloFormMoto = document.querySelector('#titulo-form-moto');
@@ -1251,6 +1255,22 @@ async function cargarAyuda() {
     }
 }
 
+async function cargarTalleres() {
+    renderEstadoCarga(contenedorTalleres, 'Cargando talleres...');
+    try {
+        let consulta = '';
+        const zona = filtroZonaTalleres.value;
+        if (zona !== '') {
+            consulta = 'zona=' + encodeURIComponent(zona);
+        }
+        const listaTalleres = await obtenerTodos('talleres', consulta);
+        renderTalleres(listaTalleres, contenedorTalleres);
+    } catch (error) {
+        console.error(error);
+        renderEstadoError(contenedorTalleres, 'No se pudieron cargar los talleres. Comprueba que la API está encendida.');
+    }
+}
+
 function registrarEventosFormularios() {
     const camposLogin = [loginNombre, loginCorreo];
     for (let i = 0; i < camposLogin.length; i++) {
@@ -1290,7 +1310,9 @@ function registrarEventosFormularios() {
 
 function configurarRouter() {
     router.registrar('#/garaje', 'vista-listado', false, null);
-    router.registrar('#/talleres', 'vista-talleres', false, null);
+    router.registrar('#/talleres', 'vista-talleres', false, function () {
+        cargarTalleres();
+    });
     router.registrar('#/guia', 'vista-guia', false, null);
     router.registrar('#/login', 'vista-login', false, null);
     router.registrar('#/registro', 'vista-registro', false, null);
@@ -1342,6 +1364,7 @@ async function iniciarApp() {
     buscadorMotos.addEventListener('input', cargarMotosFiltradas);
     filtroEstado.addEventListener('change', cargarMotosFiltradas);
     ordenMotos.addEventListener('change', cargarMotosFiltradas);
+    filtroZonaTalleres.addEventListener('change', cargarTalleres);
 
     contenedorMotos.addEventListener('click', manejarClicMotos);
     vistaDetalle.addEventListener('click', manejarClicDetalle);
