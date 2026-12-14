@@ -464,6 +464,10 @@ body {
     gap: var(--sp-12);
 }
 
+#bloque-form-mantenimiento {
+    margin-top: var(--sp-24);
+}
+
 .contador-caracteres {
     font-size: 0.8rem;
     color: var(--color-on-surface-secondary);

@@ -113,3 +113,22 @@ export function validarNumeroEntero(valor, min, max) {
     }
     return null;
 }
+
+export function validarNumero(valor, min, max) {
+    const texto = String(valor).trim();
+    if (texto === '') {
+        return 'Este campo es obligatorio';
+    }
+
+    const numero = Number(texto);
+    if (Number.isNaN(numero)) {
+        return 'Introduce un número válido';
+    }
+    if (min !== null && numero < min) {
+        return 'El valor mínimo es ' + min;
+    }
+    if (max !== null && numero > max) {
+        return 'El valor máximo es ' + max;
+    }
+    return null;
+}

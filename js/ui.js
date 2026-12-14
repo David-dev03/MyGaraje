@@ -120,6 +120,15 @@ export function renderDetalleMoto(moto, mantenimientosMoto, contenedor, haySesio
             htmlMantenimientos += '    </div>';
             htmlMantenimientos += '  </div>';
             htmlMantenimientos += '  <p class="mantenimiento-notas">' + m.notas + '</p>';
+            if (haySesion) {
+                htmlMantenimientos += '  <div class="acciones-form">';
+                if (m.estado === 'Pendiente') {
+                    htmlMantenimientos += '    <button type="button" class="btn-primario btn-completar-mantenimiento" data-id="' + m.id + '">Marcar como completado</button>';
+                }
+                htmlMantenimientos += '    <button type="button" class="btn-secundario btn-editar-mantenimiento" data-id="' + m.id + '">Editar</button>';
+                htmlMantenimientos += '    <button type="button" class="btn-secundario btn-borrar-mantenimiento" data-id="' + m.id + '">Borrar</button>';
+                htmlMantenimientos += '  </div>';
+            }
             htmlMantenimientos += '</article>';
         }
     }

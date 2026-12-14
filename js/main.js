@@ -8,7 +8,8 @@ import {
     validarFechaNacimiento,
     validarTelefono,
     validarMatricula,
-    validarNumeroEntero
+    validarNumeroEntero,
+    validarNumero
 } from './validacion.js';
 import {
     renderListadoMotos,
@@ -93,8 +94,25 @@ const motoEstado = document.querySelector('#moto-estado');
 const errorFormMoto = document.querySelector('#error-form-moto');
 const btnGuardarMoto = document.querySelector('#btn-guardar-moto');
 
+const contenidoDetalle = document.querySelector('#contenido-detalle');
+const bloqueFormMantenimiento = document.querySelector('#bloque-form-mantenimiento');
+const formMantenimiento = document.querySelector('#form-mantenimiento');
+const tituloFormMantenimiento = document.querySelector('#titulo-form-mantenimiento');
+const mantTitulo = document.querySelector('#mant-titulo');
+const mantFecha = document.querySelector('#mant-fecha');
+const mantKm = document.querySelector('#mant-km');
+const mantModalidad = document.querySelector('#mant-modalidad');
+const mantCoste = document.querySelector('#mant-coste');
+const mantEstado = document.querySelector('#mant-estado');
+const mantNotas = document.querySelector('#mant-notas');
+const errorFormMantenimiento = document.querySelector('#error-form-mantenimiento');
+const btnGuardarMantenimiento = document.querySelector('#btn-guardar-mantenimiento');
+const btnCancelarEdicionMantenimiento = document.querySelector('#btn-cancelar-edicion-mantenimiento');
+
 let idUsuarioEditando = null;
 let idMotoEditando = null;
+let idMotoDetalleActual = null;
+let idMantenimientoEditando = null;
 const router = new Router(function () {
     return obtenerUsuarioActivo() !== null;
 });
@@ -260,45 +278,94 @@ function manejarClicRuta(event) {
 }
 
 async function mostrarDetalle(motoId) {
-    renderEstadoCarga(vistaDetalle, 'Cargando ficha de la moto...');
+    idMotoDetalleActual = Number(motoId);
+    bloqueFormMantenimiento.classList.add('oculto');
+    limpiarFormularioMantenimiento();
+    renderEstadoCarga(contenidoDetalle, 'Cargando ficha de la moto...');
 
     try {
         const motoSeleccionada = await buscarMotoPorId(motoId);
         const mantenimientosAsociados = await buscarMantenimientosDeMoto(motoId);
 
         if (!motoSeleccionada) {
-            renderEstadoError(vistaDetalle, 'No se encontró la moto solicitada.');
+            renderEstadoError(contenidoDetalle, 'No se encontró la moto solicitada.');
             return;
         }
         const haySesion = obtenerUsuarioActivo() !== null;
-        renderDetalleMoto(motoSeleccionada, mantenimientosAsociados, vistaDetalle, haySesion);
+        renderDetalleMoto(motoSeleccionada, mantenimientosAsociados, contenidoDetalle, haySesion);
+        if (haySesion) {
+            bloqueFormMantenimiento.classList.remove('oculto');
+        }
     } catch (error) {
         console.error(error);
-        vistaDetalle.innerHTML =
+        contenidoDetalle.innerHTML =
             '<button type="button" class="btn-secundario" data-ruta="#/garaje">← Volver a Mis motos</button>' +
             '<p class="estado-error" role="alert">No se pudo cargar el detalle de la moto. Comprueba que la API está encendida.</p>';
     }
 }
 
 async function manejarClicDetalle(event) {
-    if (!event.target.classList.contains('btn-borrar-moto')) {
+    if (event.target.classList.contains('btn-borrar-moto')) {
+        const idMoto = Number(event.target.dataset.id);
+        if (confirm('¿Seguro que quieres borrar esta moto y sus mantenimientos?')) {
+            try {
+                const mantenimientos = await obtenerTodos('mantenimientos', 'motoId=' + idMoto);
+                for (let i = 0; i < mantenimientos.length; i++) {
+                    await borrar('mantenimientos', mantenimientos[i].id);
+                }
+                await borrar('motos', idMoto);
+                await cargarGaraje();
+                router.navegar('#/garaje');
+            } catch (error) {
+                console.error(error);
+                const errorDetalle = document.querySelector('#error-detalle-moto');
+                mostrarErrorGeneral(errorDetalle, 'No se pudo borrar la moto. Comprueba que la API está encendida.');
+            }
+        }
         return;
     }
 
-    const idMoto = Number(event.target.dataset.id);
-    if (confirm('¿Seguro que quieres borrar esta moto y sus mantenimientos?')) {
-        try {
-            const mantenimientos = await obtenerTodos('mantenimientos', 'motoId=' + idMoto);
-            for (let i = 0; i < mantenimientos.length; i++) {
-                await borrar('mantenimientos', mantenimientos[i].id);
+    if (event.target.classList.contains('btn-editar-mantenimiento')) {
+        const idMantenimiento = Number(event.target.dataset.id);
+        await cargarMantenimientoEnFormulario(idMantenimiento);
+        return;
+    }
+
+    if (event.target.classList.contains('btn-borrar-mantenimiento')) {
+        const idMantenimiento = Number(event.target.dataset.id);
+        if (confirm('¿Seguro que quieres borrar este mantenimiento?')) {
+            try {
+                await borrar('mantenimientos', idMantenimiento);
+                await mostrarDetalle(idMotoDetalleActual);
+                await cargarGaraje();
+            } catch (error) {
+                console.error(error);
+                mostrarErrorGeneral(errorFormMantenimiento, 'No se pudo borrar el mantenimiento. Comprueba que la API está encendida.');
             }
-            await borrar('motos', idMoto);
+        }
+        return;
+    }
+
+    if (event.target.classList.contains('btn-completar-mantenimiento')) {
+        const idMantenimiento = Number(event.target.dataset.id);
+        try {
+            const mantenimiento = await obtenerPorId('mantenimientos', idMantenimiento);
+            const datosMantenimiento = {
+                motoId: mantenimiento.motoId,
+                titulo: mantenimiento.titulo,
+                fecha: mantenimiento.fecha,
+                km: mantenimiento.km,
+                modalidad: mantenimiento.modalidad,
+                coste: mantenimiento.coste,
+                estado: 'Completado',
+                notas: mantenimiento.notas
+            };
+            await actualizar('mantenimientos', idMantenimiento, datosMantenimiento);
+            await mostrarDetalle(idMotoDetalleActual);
             await cargarGaraje();
-            router.navegar('#/garaje');
         } catch (error) {
             console.error(error);
-            const errorDetalle = document.querySelector('#error-detalle-moto');
-            mostrarErrorGeneral(errorDetalle, 'No se pudo borrar la moto. Comprueba que la API está encendida.');
+            mostrarErrorGeneral(errorFormMantenimiento, 'No se pudo marcar el mantenimiento como completado. Comprueba que la API está encendida.');
         }
     }
 }
@@ -976,6 +1043,143 @@ async function cargarMotoEnFormulario(idMoto) {
     }
 }
 
+function obtenerErrorMantenimiento(campo) {
+    if (campo.id === 'mant-notas') {
+        if (campo.value.trim() !== '') {
+            const limites = obtenerLimitesCampo(campo);
+            return validarLongitud(campo.value, limites.min, limites.max);
+        }
+        return null;
+    }
+
+    if (campo.required) {
+        const errorObligatorio = validarObligatorio(campo.value);
+        if (errorObligatorio) {
+            return errorObligatorio;
+        }
+    }
+
+    if (campo.id === 'mant-titulo') {
+        const limites = obtenerLimitesCampo(campo);
+        return validarLongitud(campo.value, limites.min, limites.max);
+    }
+
+    if (campo.id === 'mant-km') {
+        return validarNumeroEntero(campo.value, 0, 999999);
+    }
+
+    if (campo.id === 'mant-coste') {
+        return validarNumero(campo.value, 0, 99999);
+    }
+
+    return null;
+}
+
+function validarCampoMantenimiento(campo) {
+    const error = obtenerErrorMantenimiento(campo);
+    mostrarErrorCampo(campo, error);
+    return error === null;
+}
+
+function limpiarFormularioMantenimiento() {
+    formMantenimiento.reset();
+    idMantenimientoEditando = null;
+    tituloFormMantenimiento.textContent = 'Añadir mantenimiento';
+    btnGuardarMantenimiento.textContent = 'Guardar mantenimiento';
+    btnCancelarEdicionMantenimiento.classList.add('oculto');
+    mostrarErrorGeneral(errorFormMantenimiento, null);
+
+    const campos = [mantTitulo, mantFecha, mantKm, mantModalidad, mantCoste, mantEstado, mantNotas];
+    for (let i = 0; i < campos.length; i++) {
+        campos[i].removeAttribute('data-tocado');
+        mostrarErrorCampo(campos[i], null);
+    }
+}
+
+function manejarBlurMantenimiento(event) {
+    const campo = event.target;
+    campo.dataset.tocado = 'true';
+    validarCampoMantenimiento(campo);
+}
+
+function manejarInputMantenimiento(event) {
+    const campo = event.target;
+    if (campo.dataset.tocado === 'true') {
+        validarCampoMantenimiento(campo);
+    }
+}
+
+async function manejarSubmitMantenimiento(event) {
+    event.preventDefault();
+    mostrarErrorGeneral(errorFormMantenimiento, null);
+
+    const campos = [mantTitulo, mantFecha, mantKm, mantModalidad, mantCoste, mantEstado, mantNotas];
+    let primerCampoConError = null;
+
+    for (let i = 0; i < campos.length; i++) {
+        campos[i].dataset.tocado = 'true';
+        const esValido = validarCampoMantenimiento(campos[i]);
+        if (!esValido && !primerCampoConError) {
+            primerCampoConError = campos[i];
+        }
+    }
+
+    if (primerCampoConError) {
+        primerCampoConError.focus();
+        return;
+    }
+
+    const datosMantenimiento = {
+        motoId: Number(idMotoDetalleActual),
+        titulo: mantTitulo.value.trim(),
+        fecha: mantFecha.value,
+        km: Number(mantKm.value),
+        modalidad: mantModalidad.value,
+        coste: Number(mantCoste.value),
+        estado: mantEstado.value,
+        notas: mantNotas.value.trim()
+    };
+
+    btnGuardarMantenimiento.disabled = true;
+    try {
+        if (idMantenimientoEditando !== null) {
+            await actualizar('mantenimientos', idMantenimientoEditando, datosMantenimiento);
+        } else {
+            await crear('mantenimientos', datosMantenimiento);
+        }
+        limpiarFormularioMantenimiento();
+        await mostrarDetalle(idMotoDetalleActual);
+        await cargarGaraje();
+    } catch (error) {
+        console.error(error);
+        mostrarErrorGeneral(errorFormMantenimiento, 'No se pudo guardar el mantenimiento. Comprueba que la API está encendida.');
+    } finally {
+        btnGuardarMantenimiento.disabled = false;
+    }
+}
+
+async function cargarMantenimientoEnFormulario(idMantenimiento) {
+    try {
+        const mantenimiento = await obtenerPorId('mantenimientos', idMantenimiento);
+        limpiarFormularioMantenimiento();
+        idMantenimientoEditando = mantenimiento.id;
+        tituloFormMantenimiento.textContent = 'Editar mantenimiento';
+        btnGuardarMantenimiento.textContent = 'Guardar cambios';
+        btnCancelarEdicionMantenimiento.classList.remove('oculto');
+        mantTitulo.value = mantenimiento.titulo;
+        mantFecha.value = mantenimiento.fecha;
+        mantKm.value = mantenimiento.km;
+        mantModalidad.value = mantenimiento.modalidad;
+        mantCoste.value = mantenimiento.coste;
+        mantEstado.value = mantenimiento.estado;
+        mantNotas.value = mantenimiento.notas;
+        mantTitulo.focus();
+    } catch (error) {
+        console.error(error);
+        mostrarErrorGeneral(errorFormMantenimiento, 'No se pudo cargar el mantenimiento para editar.');
+    }
+}
+
 function construirConsultaMotos() {
     const filtros = [];
     const texto = buscadorMotos.value.trim();
@@ -1075,6 +1279,13 @@ function registrarEventosFormularios() {
         camposMoto[i].addEventListener('input', manejarInputMoto);
     }
     formMoto.addEventListener('submit', manejarSubmitMoto);
+
+    const camposMantenimiento = [mantTitulo, mantFecha, mantKm, mantModalidad, mantCoste, mantEstado, mantNotas];
+    for (let i = 0; i < camposMantenimiento.length; i++) {
+        camposMantenimiento[i].addEventListener('blur', manejarBlurMantenimiento);
+        camposMantenimiento[i].addEventListener('input', manejarInputMantenimiento);
+    }
+    formMantenimiento.addEventListener('submit', manejarSubmitMantenimiento);
 }
 
 function configurarRouter() {
@@ -1141,6 +1352,7 @@ async function iniciarApp() {
     registrarEventosFormularios();
 
     btnCancelarEdicion.addEventListener('click', limpiarFormularioRegistro);
+    btnCancelarEdicionMantenimiento.addEventListener('click', limpiarFormularioMantenimiento);
     contenedorUsuarios.addEventListener('click', manejarClicUsuarios);
     contenedorMensajes.addEventListener('click', manejarClicMensajes);
 
