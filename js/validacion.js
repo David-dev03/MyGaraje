@@ -18,7 +18,7 @@ export function validarLongitud(valor, min, max){
 }
 
 export function validarEmail(valor) {
-    const regex = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+    const regex = /^[^\s@.]+(\.[^\s@.]+)*@([^\s@.]+\.)+[^\s@.]{2,}$/;
     if (!regex.test(valor.trim())) {
         return 'Introduce un correo electrónico válido';
     }

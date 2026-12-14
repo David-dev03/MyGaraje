@@ -65,12 +65,20 @@ Priorizado de lo imprescindible a las mejoras futuras:
 | Motivo (`#con-motivo`) | Selección obligatoria (`required`) entre motivos propios de MyGaraje | `Este campo es obligatorio` |
 | Mensaje (`#con-mensaje`) | Obligatorio (`required`), entre `minlength="10"` y `maxlength="300"`, con contador en vivo | `Este campo es obligatorio` / `Debe tener al menos 10 caracteres` / `No puede superar los 300 caracteres` |
 
+#### Persistencia en cookies (Contacto)
+
+| Cookie | Dato guardado | Regla |
+| :--- | :--- | :--- |
+| `contactoNombre` | Nombre del remitente | Se guarda 7 días (`path=/`) al enviar el formulario |
+| `contactoCorreo` | Correo del remitente | Se guarda 7 días (`path=/`) al enviar el formulario |
+| `contactoTelefono` | Teléfono del remitente | Se guarda 7 días (`path=/`) si tiene valor; si se envía vacío, se borra con `max-age=0; path=/` |
+
 ### Qué se ha hecho
 
-- **Capa de datos (`js/almacen.js`):** CRUD completo sobre `localStorage` (`obtenerTodos`, `obtenerPorId`, `crear`, `actualizar`, `borrar`) más utilidades de valores simples. Toda la app (motos, mantenimientos, usuarios, perfil activo y mensajes) accede a los datos únicamente a través de este módulo.
+- **Capa de datos (`js/almacen.js`):** CRUD completo (`obtenerTodos`, `obtenerPorId`, `crear`, `actualizar`, `borrar`) con `fetch` y `async/await` contra `json-server` (en Hito 2 usaba `localStorage`). Toda la app (motos, mantenimientos, usuarios y mensajes) accede a los datos únicamente a través de este módulo.
 - **Módulo de validación (`js/validacion.js`):** funciones puras (`validarObligatorio`, `validarLongitud`, `validarEmail`, `validarPassword`, `validarRepetirPassword`, `validarFechaNacimiento`, `validarTelefono`) que devuelven el mensaje de error o `null`.
 - **Navegación SPA (`index.html` y `js/main.js`):** vistas integradas sin recargar la página, manteniendo las secciones futuras de MyGaraje (*Añadir moto*, *Mapa* y *Guía*) en construcción y subpestañas dentro de *Acceso* y *Contacto*.
-- **Formularios accesibles y persistencia:** validación con `novalidate`, lectura de atributos HTML (`required`, `minlength`, `maxlength`, `min`, `max`), control de estado tocado en `blur` e `input`, mensajes con `aria-invalid` y `aria-describedby`, foco al primer error en `submit`, delegación de eventos para editar/borrar con `confirm()`, guardado de usuarios sin contraseña (y selector de perfil activo) y cookie con caducidad de 7 días para recordar nombre y correo en Contacto.
+- **Formularios accesibles y persistencia:** validación con `novalidate`, lectura de atributos HTML (`required`, `minlength`, `maxlength`, `min`, `max`), control de estado tocado en `blur` e `input`, mensajes con `aria-invalid` y `aria-describedby`, foco al primer error en `submit`, delegación de eventos para editar/borrar con `confirm()`, guardado de usuarios sin contraseña (y selector de perfil activo) y cookies con caducidad de 7 días para recordar nombre, correo y teléfono en Contacto (borrando `contactoTelefono` con `max-age=0` si se envía vacío).
 
 ### Qué falta
 

@@ -562,6 +562,10 @@ function guardarCookie(nombreCookie, valor, dias) {
     document.cookie = nombreCookie + '=' + encodeURIComponent(valor) + '; expires=' + fecha.toUTCString() + '; path=/';
 }
 
+function borrarCookie(nombreCookie) {
+    document.cookie = nombreCookie + '=; max-age=0; path=/';
+}
+
 function leerCookie(nombreCookie) {
     const cookies = document.cookie.split(';');
     for (let i = 0; i < cookies.length; i++) {
@@ -576,12 +580,22 @@ function leerCookie(nombreCookie) {
 function cargarContactoDesdeCookie() {
     const nombreGuardado = leerCookie('contactoNombre');
     const correoGuardado = leerCookie('contactoCorreo');
+    const telefonoGuardado = leerCookie('contactoTelefono');
 
     if (nombreGuardado !== '') {
         conNombre.value = nombreGuardado;
+        conNombre.dataset.tocado = 'true';
+        validarCampoContacto(conNombre);
     }
     if (correoGuardado !== '') {
         conCorreo.value = correoGuardado;
+        conCorreo.dataset.tocado = 'true';
+        validarCampoContacto(conCorreo);
+    }
+    if (telefonoGuardado !== '') {
+        conTelefono.value = telefonoGuardado;
+        conTelefono.dataset.tocado = 'true';
+        validarCampoContacto(conTelefono);
     }
 }
 
@@ -643,7 +657,23 @@ function manejarBlurContacto(event) {
         return;
     }
     campo.dataset.tocado = 'true';
-    validarCampoContacto(campo);
+    const esValido = validarCampoContacto(campo);
+    if (!esValido) {
+        return;
+    }
+
+    const valor = campo.value.trim();
+    if (campo.id === 'con-nombre') {
+        guardarCookie('contactoNombre', valor, 7);
+    } else if (campo.id === 'con-correo') {
+        guardarCookie('contactoCorreo', valor, 7);
+    } else if (campo.id === 'con-telefono') {
+        if (valor !== '') {
+            guardarCookie('contactoTelefono', valor, 7);
+        } else {
+            borrarCookie('contactoTelefono');
+        }
+    }
 }
 
 function manejarInputContacto(event) {
@@ -712,8 +742,6 @@ async function manejarSubmitContacto(event) {
 
     try {
         await crear('mensajes', datosMensaje);
-        guardarCookie('contactoNombre', datosMensaje.nombre, 7);
-        guardarCookie('contactoCorreo', datosMensaje.correo, 7);
 
         limpiarFormularioContacto();
         await pintarMensajes();
@@ -856,7 +884,6 @@ async function iniciarApp() {
 
     formContacto.addEventListener('blur', manejarBlurContacto, true);
     formContacto.addEventListener('input', manejarInputContacto);
-    formContacto.addEventListener('change', manejarInputContacto);
     formContacto.addEventListener('submit', manejarSubmitContacto);
     contenedorMensajes.addEventListener('click', manejarClicMensajes);
 
