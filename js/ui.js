@@ -125,7 +125,7 @@ export function renderDetalleMoto(moto, mantenimientosMoto, contenedor) {
     }
 
     let html = '';
-    html += '<button type="button" id="btn-volver" class="btn-secundario">← Volver a Mis motos</button>';
+    html += '<button type="button" class="btn-secundario" data-ruta="#/garaje">← Volver a Mis motos</button>';
     html += '<div class="panel-detalle">';
     html += '  <div class="detalle-cabecera">';
     html += '    <div class="detalle-img-placeholder">';
@@ -234,6 +234,7 @@ export function renderMenu(listaEnlaces, contenedor, vistaActiva) {
         enlace.href = item.href;
         enlace.textContent = item.texto;
         enlace.setAttribute('data-vista', item.vista);
+        enlace.setAttribute('data-ruta', item.href);
 
         if (item.vista === vistaActiva) {
             enlace.className = 'activo';
@@ -289,6 +290,6 @@ export function renderEstadoSesion(usuario, contenedor) {
         html += '<button type="button" id="btn-cerrar-sesion" class="btn-secundario">Cerrar sesión</button>';
         contenedor.innerHTML = html;
     } else {
-        contenedor.innerHTML = '<button type="button" class="btn-secundario" data-vista="vista-login">Iniciar sesión</button>';
+        contenedor.innerHTML = '<button type="button" class="btn-secundario" data-ruta="#/login">Iniciar sesión</button>';
     }
 }

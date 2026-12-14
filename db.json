@@ -256,6 +256,14 @@
       "notas": "Desgaste al límite en disco delantero."
     }
   ],
-  "usuarios": [],
+  "usuarios": [
+    {
+      "nombre": "prueba",
+      "correo": "david@mygaraje.es",
+      "fechaNacimiento": "2006-03-02",
+      "condicionesAceptadas": true,
+      "id": 1
+    }
+  ],
   "mensajes": []
 }

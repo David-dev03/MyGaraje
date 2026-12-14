@@ -11,7 +11,7 @@
 <body>
     <header class="navbar">
         <div class="navbar-brand">
-            <a href="index.html">MyGaraje</a>
+            <a href="#/garaje">MyGaraje</a>
         </div>
         <nav aria-label="Navegación principal">
             <ul class="nav-links">
@@ -23,8 +23,7 @@
 
     <main class="contenedor">
         <section id="vista-listado" class="vista layout-garaje">
-            <h1 id="titulo-garaje" class="titulo-garaje">MyGaraje</h1> <a href="anadir-moto.html"
-                data-vista="vista-anadir" class="btn-primario btn-anadir-moto oculto">Añadir moto</a>
+            <h1 id="titulo-garaje" class="titulo-garaje">MyGaraje</h1> <a href="#/anadir-moto" class="btn-primario btn-anadir-moto oculto">Añadir moto</a>
 
             <div class="barra-filtros">
                 <div class="campo-form">
@@ -65,13 +64,13 @@
         <section id="vista-anadir" class="vista oculto en-construccion">
             <h1>Añadir nueva moto</h1>
             <p>Sección en construcción. Aquí irá el formulario para registrar tu moto.</p>
-            <button type="button" class="btn-primario" data-vista="vista-listado">Volver al Garaje</button>
+            <button type="button" class="btn-primario" data-ruta="#/garaje">Volver al Garaje</button>
         </section>
 
         <section id="vista-talleres" class="vista oculto en-construccion">
             <h1>Mapa de talleres cercanos</h1>
             <p>Sección en construcción. Aquí aparecerán los talleres mecánicos recomendados.</p>
-            <button type="button" class="btn-primario" data-vista="vista-listado">Volver al Garaje</button>
+            <button type="button" class="btn-primario" data-ruta="#/garaje">Volver al Garaje</button>
         </section>
 
         <section id="vista-guia" class="vista oculto">
@@ -79,16 +78,16 @@
                 <h1>Guía de MyGaraje</h1>
                 <div id="contenido-ayuda"></div>
                 <div class="acciones-form">
-                    <button type="button" class="btn-primario" data-vista="vista-listado">Volver al Garaje</button>
+                    <button type="button" class="btn-primario" data-ruta="#/garaje">Volver al Garaje</button>
                 </div>
             </div>
         </section>
 
         <section id="vista-login" class="vista oculto">
             <div class="subnav-vista">
-                <button type="button" class="btn-primario" data-vista="vista-login">Iniciar sesión</button>
-                <button type="button" class="btn-secundario" data-vista="vista-registro">Registro</button>
-                <button type="button" class="btn-secundario" data-vista="vista-usuarios">Usuarios</button>
+                <button type="button" class="btn-primario" data-ruta="#/login">Iniciar sesión</button>
+                <button type="button" class="btn-secundario" data-ruta="#/registro">Registro</button>
+                <button type="button" class="btn-secundario" data-ruta="#/usuarios">Usuarios</button>
             </div>
             <div class="panel-detalle">
                 <h1>Iniciar sesión</h1>
@@ -118,9 +117,9 @@
 
         <section id="vista-registro" class="vista oculto">
             <div class="subnav-vista">
-                <button type="button" class="btn-secundario" data-vista="vista-login">Iniciar sesión</button>
-                <button type="button" class="btn-primario" data-vista="vista-registro">Registro</button>
-                <button type="button" class="btn-secundario" data-vista="vista-usuarios">Usuarios</button>
+                <button type="button" class="btn-secundario" data-ruta="#/login">Iniciar sesión</button>
+                <button type="button" class="btn-primario" data-ruta="#/registro">Registro</button>
+                <button type="button" class="btn-secundario" data-ruta="#/usuarios">Usuarios</button>
             </div>
             <div class="panel-detalle">
                 <h1 id="titulo-registro">Registro de usuario</h1>
@@ -182,9 +181,9 @@
 
         <section id="vista-usuarios" class="vista oculto">
             <div class="subnav-vista">
-                <button type="button" class="btn-secundario" data-vista="vista-login">Iniciar sesión</button>
-                <button type="button" class="btn-secundario" data-vista="vista-registro">Registro</button>
-                <button type="button" class="btn-primario" data-vista="vista-usuarios">Usuarios</button>
+                <button type="button" class="btn-secundario" data-ruta="#/login">Iniciar sesión</button>
+                <button type="button" class="btn-secundario" data-ruta="#/registro">Registro</button>
+                <button type="button" class="btn-primario" data-ruta="#/usuarios">Usuarios</button>
             </div>
             <div class="panel-detalle">
                 <h1>Usuarios registrados</h1>
@@ -195,8 +194,8 @@
 
         <section id="vista-contacto" class="vista oculto">
             <div class="subnav-vista">
-                <button type="button" class="btn-primario" data-vista="vista-contacto">Enviar mensaje</button>
-                <button type="button" class="btn-secundario" data-vista="vista-mensajes">Mensajes enviados</button>
+                <button type="button" class="btn-primario" data-ruta="#/contacto">Enviar mensaje</button>
+                <button type="button" class="btn-secundario" data-ruta="#/mensajes">Mensajes enviados</button>
             </div>
             <div class="panel-detalle">
                 <h1>Contacto</h1>
@@ -254,6 +253,7 @@
                     </div>
 
                     <p id="error-form-contacto" class="estado-error oculto" role="alert"></p>
+                    <p id="aviso-form-contacto" class="estado-carga oculto"></p>
 
                     <div class="acciones-form">
                         <button type="submit" class="btn-primario">Enviar mensaje</button>
@@ -264,8 +264,8 @@
 
         <section id="vista-mensajes" class="vista oculto">
             <div class="subnav-vista">
-                <button type="button" class="btn-secundario" data-vista="vista-contacto">Enviar mensaje</button>
-                <button type="button" class="btn-primario" data-vista="vista-mensajes">Mensajes enviados</button>
+                <button type="button" class="btn-secundario" data-ruta="#/contacto">Enviar mensaje</button>
+                <button type="button" class="btn-primario" data-ruta="#/mensajes">Mensajes enviados</button>
             </div>
             <div class="panel-detalle">
                 <h1>Mensajes enviados</h1>
