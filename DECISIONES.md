@@ -16,3 +16,9 @@
 - **Estado y métodos de instancia (`this`):** Métodos como `registrar()`, `buscarRuta()`, `navegar()`, `resolver()`, `mostrarVista()` e `iniciar()` operan sobre los datos internos de esa instancia mediante `this`.
 - **Conservación del contexto `this` en eventos:** En `iniciar()`, al pasar un callback tradicional a `window.addEventListener('hashchange', ...)`, se guarda la referencia `const self = this` para que al dispararse el evento del navegador se invoque `self.resolver()` sobre la instancia de `Router` y no sobre `window`.
 - **Encapsulación y separación de responsabilidades:** `js/main.js` no manipula directamente el array interno de rutas ni el parseo del hash, sino que interactúa con la clase únicamente a través de sus métodos públicos (`registrar`, `establecerAlResolver`, `navegar`, `iniciar`, `obtenerRutaActual`).
+
+## 2026-12-14 · Trozo 2 (Hito 4) · Formulario de moto: edición por ruta y borrado en cascada
+
+- **Decisión (alumno):** (1) Reutilizar `#vista-anadir` y `#form-moto` para alta y edición, pero con ruta propia `#/editar-moto/:id` (2 segmentos, como `#/moto/:id`) y `idMotoEditando` en `main.js`, para no duplicar formulario y poder recargar sin perder la moto editada. (2) Al borrar una moto, borrar antes sus mantenimientos asociados (`DELETE` en bucle `for` secuencial por `motoId`) y luego borrar la moto, para no dejar datos huérfanos en `db.json`.
+- **Alternativas consideradas:** Edición en `#/anadir-moto` solo con estado en memoria (se pierde al recargar) o ruta `#/moto/:id/editar` (3 segmentos, más compleja sin ventaja clara aquí). Borrado solo de la moto (deja huérfanos/alertas "Moto no encontrada") o solo filtrado en UI (maquilla la incoherencia).
+- **Ayuda de la IA:** Explicó ventajas/costes de cada opción sobre el `Router` actual y la coherencia de `db.json`; el alumno eligió A/A y fijó la validación de matrícula (4 dígitos + 3 consonantes válidas, espacio opcional al escribir, guardar normalizada como `1234 MKL`).

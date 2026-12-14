@@ -85,7 +85,7 @@ export function renderAlertas(listaMantenimientos, listaMotos, contenedor) {
     }
 }
 
-export function renderDetalleMoto(moto, mantenimientosMoto, contenedor) {
+export function renderDetalleMoto(moto, mantenimientosMoto, contenedor, haySesion) {
     let htmlMantenimientos = '';
     const nombreVisible = formatearNombreMoto(moto);
 
@@ -124,6 +124,14 @@ export function renderDetalleMoto(moto, mantenimientosMoto, contenedor) {
         }
     }
 
+    let htmlAccionesMoto = '';
+    if (haySesion) {
+        htmlAccionesMoto += '<div class="acciones-form">';
+        htmlAccionesMoto += '  <button type="button" class="btn-primario" data-ruta="#/editar-moto/' + moto.id + '">Editar moto</button>';
+        htmlAccionesMoto += '  <button type="button" class="btn-secundario btn-borrar-moto" data-id="' + moto.id + '">Borrar moto</button>';
+        htmlAccionesMoto += '</div>';
+    }
+
     let html = '';
     html += '<button type="button" class="btn-secundario" data-ruta="#/garaje">← Volver a Mis motos</button>';
     html += '<div class="panel-detalle">';
@@ -138,8 +146,10 @@ export function renderDetalleMoto(moto, mantenimientosMoto, contenedor) {
     html += '      <p><strong>Kilómetros actuales:</strong> ' + moto.kmActuales + ' km</p>';
     html += '      <p><strong>Aceite recomendado:</strong> ' + moto.aceiteRecomendado + '</p>';
     html += '      <p><strong>Tipo de seguimiento:</strong> ' + moto.seguimiento + '</p>';
+    html += htmlAccionesMoto;
     html += '    </div>';
     html += '  </div>';
+    html += '  <p id="error-detalle-moto" class="estado-error oculto" role="alert"></p>';
     html += '  <div class="lista-mantenimientos">';
     html += '    <h2>Historial y revisiones pendientes</h2>';
     html += htmlMantenimientos;

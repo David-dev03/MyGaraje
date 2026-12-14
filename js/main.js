@@ -6,7 +6,9 @@ import {
     validarPassword,
     validarRepetirPassword,
     validarFechaNacimiento,
-    validarTelefono
+    validarTelefono,
+    validarMatricula,
+    validarNumeroEntero
 } from './validacion.js';
 import {
     renderListadoMotos,
@@ -78,7 +80,21 @@ const avisoFormContacto = document.querySelector('#aviso-form-contacto');
 const errorMensajes = document.querySelector('#error-mensajes');
 const contenidoAyuda = document.querySelector('#contenido-ayuda');
 
+const formMoto = document.querySelector('#form-moto');
+const tituloFormMoto = document.querySelector('#titulo-form-moto');
+const motoMarca = document.querySelector('#moto-marca');
+const motoModelo = document.querySelector('#moto-modelo');
+const motoAnio = document.querySelector('#moto-anio');
+const motoMatricula = document.querySelector('#moto-matricula');
+const motoKm = document.querySelector('#moto-km');
+const motoAceite = document.querySelector('#moto-aceite');
+const motoSeguimiento = document.querySelector('#moto-seguimiento');
+const motoEstado = document.querySelector('#moto-estado');
+const errorFormMoto = document.querySelector('#error-form-moto');
+const btnGuardarMoto = document.querySelector('#btn-guardar-moto');
+
 let idUsuarioEditando = null;
+let idMotoEditando = null;
 const router = new Router(function () {
     return obtenerUsuarioActivo() !== null;
 });
@@ -254,12 +270,36 @@ async function mostrarDetalle(motoId) {
             renderEstadoError(vistaDetalle, 'No se encontró la moto solicitada.');
             return;
         }
-        renderDetalleMoto(motoSeleccionada, mantenimientosAsociados, vistaDetalle);
+        const haySesion = obtenerUsuarioActivo() !== null;
+        renderDetalleMoto(motoSeleccionada, mantenimientosAsociados, vistaDetalle, haySesion);
     } catch (error) {
         console.error(error);
         vistaDetalle.innerHTML =
             '<button type="button" class="btn-secundario" data-ruta="#/garaje">← Volver a Mis motos</button>' +
             '<p class="estado-error" role="alert">No se pudo cargar el detalle de la moto. Comprueba que la API está encendida.</p>';
+    }
+}
+
+async function manejarClicDetalle(event) {
+    if (!event.target.classList.contains('btn-borrar-moto')) {
+        return;
+    }
+
+    const idMoto = Number(event.target.dataset.id);
+    if (confirm('¿Seguro que quieres borrar esta moto y sus mantenimientos?')) {
+        try {
+            const mantenimientos = await obtenerTodos('mantenimientos', 'motoId=' + idMoto);
+            for (let i = 0; i < mantenimientos.length; i++) {
+                await borrar('mantenimientos', mantenimientos[i].id);
+            }
+            await borrar('motos', idMoto);
+            await cargarGaraje();
+            router.navegar('#/garaje');
+        } catch (error) {
+            console.error(error);
+            const errorDetalle = document.querySelector('#error-detalle-moto');
+            mostrarErrorGeneral(errorDetalle, 'No se pudo borrar la moto. Comprueba que la API está encendida.');
+        }
     }
 }
 
@@ -801,6 +841,141 @@ async function manejarClicMensajes(event) {
     }
 }
 
+function obtenerErrorMoto(campo) {
+    if (campo.required) {
+        const errorObligatorio = validarObligatorio(campo.value);
+        if (errorObligatorio) {
+            return errorObligatorio;
+        }
+    }
+
+    if (campo.id === 'moto-marca' || campo.id === 'moto-modelo' || campo.id === 'moto-aceite') {
+        const limites = obtenerLimitesCampo(campo);
+        return validarLongitud(campo.value, limites.min, limites.max);
+    }
+
+    if (campo.id === 'moto-anio') {
+        return validarNumeroEntero(campo.value, 1900, 2026);
+    }
+
+    if (campo.id === 'moto-matricula') {
+        return validarMatricula(campo.value);
+    }
+
+    if (campo.id === 'moto-km') {
+        return validarNumeroEntero(campo.value, 0, 999999);
+    }
+
+    return null;
+}
+
+function validarCampoMoto(campo) {
+    const error = obtenerErrorMoto(campo);
+    mostrarErrorCampo(campo, error);
+    return error === null;
+}
+
+function limpiarFormularioMoto() {
+    formMoto.reset();
+    idMotoEditando = null;
+    tituloFormMoto.textContent = 'Añadir nueva moto';
+    btnGuardarMoto.textContent = 'Guardar moto';
+    mostrarErrorGeneral(errorFormMoto, null);
+
+    const campos = [motoMarca, motoModelo, motoAnio, motoMatricula, motoKm, motoAceite, motoSeguimiento, motoEstado];
+    for (let i = 0; i < campos.length; i++) {
+        campos[i].removeAttribute('data-tocado');
+        mostrarErrorCampo(campos[i], null);
+    }
+}
+
+function manejarBlurMoto(event) {
+    const campo = event.target;
+    campo.dataset.tocado = 'true';
+    validarCampoMoto(campo);
+}
+
+function manejarInputMoto(event) {
+    const campo = event.target;
+    if (campo.dataset.tocado === 'true') {
+        validarCampoMoto(campo);
+    }
+}
+
+async function manejarSubmitMoto(event) {
+    event.preventDefault();
+    mostrarErrorGeneral(errorFormMoto, null);
+
+    const campos = [motoMarca, motoModelo, motoAnio, motoMatricula, motoKm, motoAceite, motoSeguimiento, motoEstado];
+    let primerCampoConError = null;
+
+    for (let i = 0; i < campos.length; i++) {
+        campos[i].dataset.tocado = 'true';
+        const esValido = validarCampoMoto(campos[i]);
+        if (!esValido && !primerCampoConError) {
+            primerCampoConError = campos[i];
+        }
+    }
+
+    if (primerCampoConError) {
+        primerCampoConError.focus();
+        return;
+    }
+
+    const matriculaLimpia = motoMatricula.value.trim().toUpperCase();
+    const matriculaSinEspacios = matriculaLimpia.split(' ').join('');
+    const matriculaNormalizada = matriculaSinEspacios.substring(0, 4) + ' ' + matriculaSinEspacios.substring(4);
+
+    const datosMoto = {
+        marca: motoMarca.value.trim(),
+        modelo: motoModelo.value.trim(),
+        anio: Number(motoAnio.value),
+        matricula: matriculaNormalizada,
+        kmActuales: Number(motoKm.value),
+        aceiteRecomendado: motoAceite.value.trim(),
+        seguimiento: motoSeguimiento.value,
+        estado: motoEstado.value
+    };
+
+    btnGuardarMoto.disabled = true;
+    try {
+        if (idMotoEditando !== null) {
+            await actualizar('motos', idMotoEditando, datosMoto);
+        } else {
+            await crear('motos', datosMoto);
+        }
+        limpiarFormularioMoto();
+        await cargarGaraje();
+        router.navegar('#/garaje');
+    } catch (error) {
+        console.error(error);
+        mostrarErrorGeneral(errorFormMoto, 'No se pudo guardar la moto. Comprueba que la API está encendida.');
+    } finally {
+        btnGuardarMoto.disabled = false;
+    }
+}
+
+async function cargarMotoEnFormulario(idMoto) {
+    limpiarFormularioMoto();
+    try {
+        const moto = await obtenerPorId('motos', idMoto);
+        idMotoEditando = moto.id;
+        tituloFormMoto.textContent = 'Editar moto';
+        btnGuardarMoto.textContent = 'Guardar cambios';
+        motoMarca.value = moto.marca;
+        motoModelo.value = moto.modelo;
+        motoAnio.value = moto.anio;
+        motoMatricula.value = moto.matricula;
+        motoKm.value = moto.kmActuales;
+        motoAceite.value = moto.aceiteRecomendado;
+        motoSeguimiento.value = moto.seguimiento;
+        motoEstado.value = moto.estado;
+    } catch (error) {
+        console.error(error);
+        mostrarErrorGeneral(errorFormMoto, 'No se pudo cargar la moto para editar. Comprueba que la API está encendida.');
+    }
+}
+
 function construirConsultaMotos() {
     const filtros = [];
     const texto = buscadorMotos.value.trim();
@@ -893,6 +1068,13 @@ function registrarEventosFormularios() {
         camposContacto[i].addEventListener('input', manejarInputContacto);
     }
     formContacto.addEventListener('submit', manejarSubmitContacto);
+
+    const camposMoto = [motoMarca, motoModelo, motoAnio, motoMatricula, motoKm, motoAceite, motoSeguimiento, motoEstado];
+    for (let i = 0; i < camposMoto.length; i++) {
+        camposMoto[i].addEventListener('blur', manejarBlurMoto);
+        camposMoto[i].addEventListener('input', manejarInputMoto);
+    }
+    formMoto.addEventListener('submit', manejarSubmitMoto);
 }
 
 function configurarRouter() {
@@ -904,7 +1086,12 @@ function configurarRouter() {
     router.registrar('#/usuarios', 'vista-usuarios', true, null);
     router.registrar('#/contacto', 'vista-contacto', false, null);
     router.registrar('#/mensajes', 'vista-mensajes', true, null);
-    router.registrar('#/anadir-moto', 'vista-anadir', true, null);
+    router.registrar('#/anadir-moto', 'vista-anadir', true, function () {
+        limpiarFormularioMoto();
+    });
+    router.registrar('#/editar-moto/:id', 'vista-anadir', true, function (parametros) {
+        cargarMotoEnFormulario(parametros.id);
+    });
     router.registrar('#/moto/:id', 'vista-detalle', false, function (parametros) {
         mostrarDetalle(parametros.id);
     });
@@ -935,6 +1122,8 @@ async function iniciarApp() {
             const rutaActual = router.obtenerRutaActual();
             if (rutaActual && rutaActual.requiereSesion) {
                 router.navegar('#/login');
+            } else if (rutaActual && rutaActual.idVista === 'vista-detalle') {
+                router.resolver();
             }
         }
     });
@@ -944,6 +1133,7 @@ async function iniciarApp() {
     ordenMotos.addEventListener('change', cargarMotosFiltradas);
 
     contenedorMotos.addEventListener('click', manejarClicMotos);
+    vistaDetalle.addEventListener('click', manejarClicDetalle);
     document.addEventListener('click', manejarClicRuta);
 
     cargarContactoDesdeCookie();

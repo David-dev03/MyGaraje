@@ -85,3 +85,31 @@ export function validarTelefono(valor, esObligatorio) {
     }
     return null;
 }
+
+export function validarMatricula(valor) {
+    const texto = valor.trim().toUpperCase();
+    const regex = /^[0-9]{4}\s?[BCDFGHJKLMNPRSTVWXYZ]{3}$/;
+    if (!regex.test(texto)) {
+        return 'Introduce una matrícula válida (4 números y 3 letras, por ejemplo 1234 MKL)';
+    }
+    return null;
+}
+
+export function validarNumeroEntero(valor, min, max) {
+    const texto = String(valor).trim();
+    if (texto === '') {
+        return 'Este campo es obligatorio';
+    }
+
+    const numero = Number(texto);
+    if (!Number.isInteger(numero)) {
+        return 'Introduce un número entero válido';
+    }
+    if (min !== null && numero < min) {
+        return 'El valor mínimo es ' + min;
+    }
+    if (max !== null && numero > max) {
+        return 'El valor máximo es ' + max;
+    }
+    return null;
+}

@@ -401,6 +401,8 @@ body {
 .campo-form input[type="password"],
 .campo-form input[type="date"],
 .campo-form input[type="tel"],
+.campo-form input[type="number"],
+.campo-form input[type="search"],
 .campo-form select,
 .campo-form textarea {
     width: 100%;

@@ -61,10 +61,81 @@
 
         <section id="vista-detalle" class="vista oculto"></section>
 
-        <section id="vista-anadir" class="vista oculto en-construccion">
-            <h1>Añadir nueva moto</h1>
-            <p>Sección en construcción. Aquí irá el formulario para registrar tu moto.</p>
-            <button type="button" class="btn-primario" data-ruta="#/garaje">Volver al Garaje</button>
+        <section id="vista-anadir" class="vista oculto">
+            <div class="panel-detalle">
+                <h1 id="titulo-form-moto">Añadir nueva moto</h1>
+                <form id="form-moto" class="formulario" novalidate>
+                    <div class="campo-form">
+                        <label for="moto-marca">Marca</label>
+                        <input type="text" id="moto-marca" name="marca" required minlength="2" maxlength="30"
+                            aria-describedby="error-moto-marca">
+                        <p id="error-moto-marca" class="error-campo"></p>
+                    </div>
+
+                    <div class="campo-form">
+                        <label for="moto-modelo">Modelo</label>
+                        <input type="text" id="moto-modelo" name="modelo" required minlength="1" maxlength="40"
+                            aria-describedby="error-moto-modelo">
+                        <p id="error-moto-modelo" class="error-campo"></p>
+                    </div>
+
+                    <div class="campo-form">
+                        <label for="moto-anio">Año</label>
+                        <input type="number" id="moto-anio" name="anio" required min="1900" max="2026"
+                            aria-describedby="error-moto-anio">
+                        <p id="error-moto-anio" class="error-campo"></p>
+                    </div>
+
+                    <div class="campo-form">
+                        <label for="moto-matricula">Matrícula</label>
+                        <input type="text" id="moto-matricula" name="matricula" required maxlength="8"
+                            placeholder="1234 MKL" aria-describedby="error-moto-matricula">
+                        <p id="error-moto-matricula" class="error-campo"></p>
+                    </div>
+
+                    <div class="campo-form">
+                        <label for="moto-km">Kilómetros actuales</label>
+                        <input type="number" id="moto-km" name="kmActuales" required min="0" max="999999"
+                            aria-describedby="error-moto-km">
+                        <p id="error-moto-km" class="error-campo"></p>
+                    </div>
+
+                    <div class="campo-form">
+                        <label for="moto-aceite">Aceite recomendado</label>
+                        <input type="text" id="moto-aceite" name="aceiteRecomendado" required minlength="3" maxlength="80"
+                            aria-describedby="error-moto-aceite">
+                        <p id="error-moto-aceite" class="error-campo"></p>
+                    </div>
+
+                    <div class="campo-form">
+                        <label for="moto-seguimiento">Tipo de seguimiento</label>
+                        <select id="moto-seguimiento" name="seguimiento" required aria-describedby="error-moto-seguimiento">
+                            <option value="">Elige un tipo de seguimiento...</option>
+                            <option value="Cálculo estimado">Cálculo estimado</option>
+                            <option value="Sensor OBD Bluetooth">Sensor OBD Bluetooth</option>
+                        </select>
+                        <p id="error-moto-seguimiento" class="error-campo"></p>
+                    </div>
+
+                    <div class="campo-form">
+                        <label for="moto-estado">Estado</label>
+                        <select id="moto-estado" name="estado" required aria-describedby="error-moto-estado">
+                            <option value="">Elige un estado...</option>
+                            <option value="Al día">Al día</option>
+                            <option value="Revisión próxima">Revisión próxima</option>
+                            <option value="Alerta urgente">Alerta urgente</option>
+                        </select>
+                        <p id="error-moto-estado" class="error-campo"></p>
+                    </div>
+
+                    <p id="error-form-moto" class="estado-error oculto" role="alert"></p>
+
+                    <div class="acciones-form">
+                        <button type="submit" id="btn-guardar-moto" class="btn-primario">Guardar moto</button>
+                        <button type="button" class="btn-secundario" data-ruta="#/garaje">Volver al Garaje</button>
+                    </div>
+                </form>
+            </div>
         </section>
 
         <section id="vista-talleres" class="vista oculto en-construccion">
