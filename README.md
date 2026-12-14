@@ -22,21 +22,21 @@ Priorizado de lo imprescindible a las mejoras futuras:
 - [x] **[Alta]** Generar el listado de motos y el bloque de alertas desde JavaScript (`db.json` a través de `js/almacen.js` con `fetch`), sin datos escritos a mano en el HTML.
 - [x] **[Alta]** Abrir la vista de detalle de una moto al pulsarla, mostrando su ficha técnica y su historial de mantenimientos.
 - [x] **[Media]** Convertir la navegación multipágina en una SPA sin recargar la página completa.
-- [ ] **[Media]** Implementar el formulario de añadir moto validando los campos y el tipo de seguimiento (estimado u OBD).
-- [ ] **[Media]** Listar talleres cercanos en `talleres.html` con filtro por zona y botón de cómo llegar.
+- [x] **[Media]** Implementar el formulario de añadir moto validando los campos y el tipo de seguimiento (estimado u OBD), reutilizado también para editar.
+- [x] **[Media]** Listar talleres cercanos en `#/talleres` con filtro por zona y botón de cómo llegar.
 - [x] **[Media]** Cargar la guía desde un fichero de texto (`ayuda.txt`) con `fetch` y `response.text()` dentro de la vista de guía.
 - [x] **[Media]** Añadir filtros de búsqueda en el garaje (por texto, estado y ordenación resueltos en el servidor).
-- [ ] **[Baja]** Permitir añadir, editar y eliminar motos y mantenimientos guardando todo en el servidor.
+- [x] **[Baja]** Permitir añadir, editar y eliminar motos y mantenimientos guardando todo en el servidor.
 - [x] **[Baja]** Implementar formularios validados de acceso, registro de usuarios (sin guardar ni pedir contraseña al editar) y contacto con persistencia en `json-server`, `sessionStorage` y cookies.
 
 ## Mapa de pantallas
 
-- **Inicio / Garaje (`#vista-listado` en `index.html`):** Menú superior SPA, título dinámico con el perfil activo, listado de tarjetas de motos (modelo, año, kilómetros y estado), botón para añadir moto y bloque inferior de alertas pendientes.
-- **Detalle de moto (`#vista-detalle` en `index.html`):** Ficha técnica completa de la moto seleccionada (imagen, matrícula, kilómetros actuales, aceite recomendado, tipo de seguimiento y estado) junto con su historial de mantenimientos y revisiones pendientes (fecha, km, modalidad, coste, estado y notas).
-- **Añadir moto (`#vista-anadir` en `index.html`):** En construcción.
-- **Mapa talleres (`#vista-talleres` en `index.html`):** En construcción.
-- **Guía y tareas (`#vista-guia` en `index.html`):** En construcción.
-- **Acceso (`#vista-registro` y `#vista-usuarios` en `index.html`):** Formulario de registro de usuario (también reutilizado para editar) y listado de usuarios registrados con botones para usar perfil, editar y borrar.
+- **Inicio / Garaje (`#vista-listado` en `index.html`, ruta `#/garaje`):** Menú superior SPA, título dinámico con el perfil activo, listado de tarjetas de motos (modelo, año, kilómetros y estado), botón para añadir moto y bloque inferior de alertas pendientes.
+- **Detalle de moto (`#vista-detalle` en `index.html`, ruta `#/moto/:id`):** Ficha técnica completa de la moto seleccionada (imagen, matrícula, kilómetros actuales, aceite recomendado, tipo de seguimiento y estado) junto con su historial de mantenimientos y revisiones pendientes. Cuando hay sesión iniciada, permite editar/borrar la moto y añadir, editar, borrar o marcar como completado un mantenimiento.
+- **Añadir / editar moto (`#vista-anadir` en `index.html`, rutas `#/anadir-moto` y `#/editar-moto/:id`):** Formulario validado para crear una moto o editar una existente (marca, modelo, año, matrícula, kilómetros, aceite, seguimiento y estado).
+- **Mapa talleres (`#vista-talleres` en `index.html`, ruta `#/talleres`):** Listado de talleres cargado desde `json-server` con filtro por zona (en servidor) y enlace "Cómo llegar" a Google Maps.
+- **Guía y tareas (`#vista-guia` en `index.html`, ruta `#/guia`):** Guía rápida cargada desde `ayuda.txt` con `fetch` y `response.text()`.
+- **Acceso (`#vista-login`, `#vista-registro` y `#vista-usuarios` en `index.html`):** Inicio de sesión (nombre y correo, guardado en `sessionStorage`), formulario de registro/edición de usuario y listado de usuarios registrados.
 - **Contacto (`#vista-contacto` y `#vista-mensajes` en `index.html`):** Formulario de contacto adaptado a MyGaraje con contador de caracteres y cookie de recuerdo, junto a la vista de mensajes enviados con opción de borrado.
 
 ## Hito 2
@@ -128,3 +128,28 @@ export async function crear(coleccion, dato) {
 
 - **Petición de búsqueda/filtro a la API:** Al buscar `"Yamaha"`, filtrar por `"Alerta urgente"` y ordenar por kilómetros descendentes, se hace un `GET` a `http://localhost:3000/motos?q=Yamaha&estado=Alerta%20urgente&_sort=kmActuales&_order=desc`. Los criterios van en la **URL** (codificados con `encodeURIComponent`), el **cuerpo** va vacío porque es un `GET`, y la respuesta llega en **JSON** (leída con `respuesta.json()`). En cambio, al guardar un usuario o mensaje con `POST`, el cuerpo sí lleva los datos en JSON (`JSON.stringify(dato)`) con la cabecera `Content-Type: application/json`.
 - **Petición del fichero de texto (`ayuda.txt`):** Se hace un `GET` a `./ayuda.txt`, sin parámetros ni cuerpo, y como no es JSON sino texto plano, se lee con `respuesta.text()` para pintarlo en la sección **Guía**.
+
+## Hito 4
+
+### Qué hace ahora la app como SPA
+
+- La aplicación funciona como una SPA sobre un único `index.html`: el router por hash (`js/router.js`, clase `Router`) muestra/oculta vistas (`<section class="vista">`) sin recargar la página completa.
+- Las rutas vacías o inexistentes redirigen a `#/garaje`. Las rutas que requieren sesión redirigen automáticamente a `#/login` si no hay usuario activo en `sessionStorage`.
+- Los datos se cargan y guardan de forma asíncrona con `fetch` + `async/await` contra `json-server` (`js/almacen.js`): motos, mantenimientos, usuarios, mensajes y talleres.
+- Las decisiones de diseño y el análisis POO de `class Router` están en [`DECISIONES.md`](./DECISIONES.md).
+
+### Mapa de rutas
+
+| Ruta | Vista | Requiere sesión |
+| :--- | :--- | :--- |
+| `#/garaje` | `vista-listado` | No |
+| `#/moto/:id` | `vista-detalle` | No (las acciones de editar/borrar moto y gestionar mantenimientos sí requieren sesión) |
+| `#/anadir-moto` | `vista-anadir` | Sí |
+| `#/editar-moto/:id` | `vista-anadir` (modo edición) | Sí |
+| `#/talleres` | `vista-talleres` | No |
+| `#/guia` | `vista-guia` | No |
+| `#/login` | `vista-login` | No |
+| `#/registro` | `vista-registro` | No |
+| `#/usuarios` | `vista-usuarios` | Sí |
+| `#/contacto` | `vista-contacto` | No |
+| `#/mensajes` | `vista-mensajes` | Sí |
